@@ -51,6 +51,7 @@ button{font:inherit;color:inherit}
 .dn{font-size:13px;color:var(--mut);padding:2px 2px;display:flex;align-items:center;gap:4px;cursor:pointer;min-height:24px}
 .dn b{font-weight:600;color:var(--ink);padding:0 7px;border-radius:20px}
 .dn.out b{color:var(--mut);font-weight:400}
+.dn.past b{color:var(--mut);font-weight:400}
 .dn.cook b{background:var(--soup);color:#fff;font-weight:600}
 .dn.today b{box-shadow:0 0 0 2px var(--ink)}
 .yd{width:8px;height:8px;border-radius:50%;background:var(--yolk)}
@@ -335,7 +336,7 @@ function vMonth(){
   h+=`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
   for(let w=first;w<=last;w=add(w,7)){
     h+=`<div class="wk${+w===+S.week?' sel':''}">`;
-    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${buyP.has(ymd(d))?'<span class="yd" title="Купи кисело мляко за мама и тати"></span>':''}${buyK.has(ymd(d))?'<span class="yd kid" title="Купи кисело мляко за детето"></span>':''}</div>`}
+    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${buyP.has(ymd(d))?'<span class="yd" title="Купи кисело мляко за мама и тати"></span>':''}${buyK.has(ymd(d))?'<span class="yd kid" title="Купи кисело мляко за детето"></span>':''}</div>`}
     ['soup','main'].forEach((type,ri)=>{
       let i=0;while(i<7){const d=add(w,i),e=eatenOn(type,d);
         if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
@@ -416,7 +417,7 @@ const SKIP=/олио|зехтин|сол\b|^сол|пипер(?!к)|кимион
 function shopText(title,rs){const m=new Map();rs.forEach(r=>(r.ingredients||[]).forEach(x=>{const n=(x.n||'').trim();if(!n||SKIP.test(n)||/по вкус/i.test(x.q||''))return;x={n,q:/мл/i.test(x.q||'')?'':x.q};const k=n.toLowerCase();if(!m.has(k))m.set(k,{n,q:[]});if(x.q)m.get(k).q.push(x.q.trim())}));return [...m.values()].map(v=>v.n+(v.q.length?' – '+v.q.join(' + '):'')).join('\n')}
 async function copy(text,el){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(_){}}
   if(el)el.textContent=ok?'Копирано ✓ Постави го в чеклист в Keep – всеки ред става отделна точка':'Не се копира — маркирай списъка ръчно'}
-function openRecipe(id,entryId){const r=rec(id);if(!r)return;const e=S.plan.find(x=>x.id===entryId);
+function openRecipe(id,entryId){const r=rec(id);if(!r)return;const e=S.plan.find(x=>x.id===entryId),past=!!e&&parse(e.date)<today(),done=!!e&&span(e)[1]<today();
   const when=S.plan.filter(x=>x.recipeId===id&&parse(x.date)>=add(today(),-7)).sort((a,b)=>a.date<b.date?-1:1).slice(0,4).map(x=>fmt(cookD(x))).join(', ');
   sheet(`<div class="shd"><span class="chip ${r.type}">${TYPES[r.type]}</span><button class="xbtn" data-close aria-label="Затвори">×</button></div>
   <h2 class="rt">${esc(r.name)}</h2><p class="note" style="margin:0">6 порции · стига за ${r.days||3} дни${e?' · яде се '+fmt(parse(e.date))+' – '+fmt(span(e)[1]):when?' · готви се: '+when:''}</p>
@@ -424,7 +425,7 @@ function openRecipe(id,entryId){const r=rec(id);if(!r)return;const e=S.plan.find
   <ul class="ing" style="margin-top:4px">${(r.ingredients||[]).map(x=>`<li><span>${esc(x.n)}</span><span>${esc(x.q)}</span></li>`).join('')||'<li>Няма въведени продукти.</li>'}</ul>
   <button class="btn pri wide" data-copyr="${esc(id)}">Копирай продуктите</button><p class="ok" id="cpr"></p>
   ${r.notes?`<h3 class="sh">Бележки</h3><p style="white-space:pre-line;margin-top:4px">${esc(r.notes)}</p>`:''}
-  ${e?`<h3 class="sh">Колко дни трае</h3><div class="len"><button class="btn" data-len="${esc(e.id)}|-1" aria-label="Един ден по-малко"${(e.days||3)<=1?' disabled':''}>−</button><span><b>${e.days||3}</b> ${(e.days||3)===1?'ден':'дни'}<small>${fmt(parse(e.date))} – ${fmt(span(e)[1])}${(e.days||3)!==(r.days||3)?' · обикновено '+(r.days||3):''}</small></span><button class="btn" data-len="${esc(e.id)}|1" aria-label="Един ден повече"${(e.days||3)>=10?' disabled':''}>+</button></div><p class="note" style="margin:6px 0 0">Променя само това готвене – следващите ястия се изместват. Рецептата остава същата.</p>`:''}${e&&e.fixed?'<p class="note" style="margin-top:20px">Закрепено в менюто – не се маха при изчистване и пренареждане.</p>':''}${e&&!e.fixed?`<h3 class="sh">В менюто</h3><div class="g2b"><button class="btn" data-pick="${e.type}|${e.date}">Смени ръчно</button><button class="btn warn" data-rm="${esc(e.id)}">Дай пак</button></div>`:''}
+  ${e&&!done?`<h3 class="sh">Колко дни трае</h3><div class="len"><button class="btn" data-len="${esc(e.id)}|-1" aria-label="Един ден по-малко"${(e.days||3)<=1?' disabled':''}>−</button><span><b>${e.days||3}</b> ${(e.days||3)===1?'ден':'дни'}<small>${fmt(parse(e.date))} – ${fmt(span(e)[1])}${(e.days||3)!==(r.days||3)?' · обикновено '+(r.days||3):''}</small></span><button class="btn" data-len="${esc(e.id)}|1" aria-label="Един ден повече"${(e.days||3)>=10?' disabled':''}>+</button></div><p class="note" style="margin:6px 0 0">Променя само това готвене – следващите ястия се изместват. Рецептата остава същата.</p>`:''}${past?'<p class="note" style="margin-top:20px">Минал ден – пази се в историята и не се пренарежда.</p>':e&&e.fixed?'<p class="note" style="margin-top:20px">Закрепено в менюто – не се маха при изчистване и пренареждане.</p>':''}${e&&!e.fixed&&!past?`<h3 class="sh">В менюто</h3><div class="g2b"><button class="btn" data-pick="${e.type}|${e.date}">Смени ръчно</button><button class="btn warn" data-rm="${esc(e.id)}">Дай пак</button></div>`:''}
   <button class="lnk" data-edit="${esc(id)}">Редактирай рецептата</button>`)}
 function openPick(type,date){const d=parse(date),cur=S.plan.find(e=>e.type===type&&e.date===date);
   const rs=Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
@@ -471,7 +472,7 @@ function fillType(type,c,last,avoid,made){const byD=(a,b)=>a.date<b.date?-1:1,n0
 async function autoFill(){const m=S.month,last=new Date(m.getFullYear(),m.getMonth()+1,0);const made=[];
   for(const type of['soup','main'])fillType(type,new Date(Math.max(+m,+today())),last,null,made);
   render();for(const e of made)await w(()=>S.db.collection('plan').doc(e.id).set(e))}
-async function removeAndReplan(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||S.busy)return;S.busy=true;
+async function removeAndReplan(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||S.busy||parse(e.date)<today())return;S.busy=true;
   const s0=parse(e.date),last=new Date(s0.getFullYear(),s0.getMonth()+1,0),end=ymd(last);
   const removed=S.plan.filter(x=>x.type===e.type&&x.date>=e.date&&x.date<=end&&(x.id===eid||!x.fixed));
   S.plan=S.plan.filter(x=>!removed.includes(x));const made=[];let c=new Date(s0);
@@ -490,12 +491,13 @@ async function commitPlan(removed,made,msg){if(S.busy||(!removed.length&&!made.l
   for(const x of made)await w(()=>S.db.collection('plan').doc(x.id).set(x))}finally{S.busy=false}}
 function note(msg){const el=document.getElementById('undoRoot');clearTimeout(undoT);S.undo=null;el.innerHTML=`<div class="undo" role="status"><span>${esc(msg)}</span></div>`;undoT=setTimeout(()=>{el.innerHTML=''},3000)}
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
-function changeLen(eid,delta){const e=S.plan.find(x=>x.id===eid);if(!e)return;const nd=Math.min(10,Math.max(1,(e.days||3)+delta)),dl=nd-(e.days||3);if(!dl)return;
+function changeLen(eid,delta){const e=S.plan.find(x=>x.id===eid);if(!e||span(e)[1]<today())return;const nd=Math.min(10,Math.max(1,(e.days||3)+delta)),dl=nd-(e.days||3);if(!dl)return;
   const later=S.plan.filter(x=>x.type===e.type&&x.date>e.date&&!x.fixed).sort(byDate);
   const made=[{...e,days:nd},...later.map(x=>{const d=ymd(add(parse(x.date),dl));return{...x,id:x.type+'-'+d,date:d}})];
   commitPlan([e,...later],made,`${rec(e.recipeId)?.name||'Ястието'}: ${nd} ${nd===1?'ден':'дни'}`);openRecipe(e.recipeId,e.id)}
 function swapEntries(aId,bId){const A=S.plan.find(x=>x.id===aId),B=S.plan.find(x=>x.id===bId);if(!A||!B||A===B||A.type!==B.type)return;
   if(A.fixed||B.fixed){note('Закрепените ястия не се местят');return}
+  if(parse(A.date)<today()||parse(B.date)<today()){note('Минали дни не се променят');return}
   const start=A.date<B.date?A.date:B.date,seq=S.plan.filter(x=>x.type===A.type&&x.date>=start).sort(byDate),ia=seq.indexOf(A),ib=seq.indexOf(B);[seq[ia],seq[ib]]=[seq[ib],seq[ia]];
   const prev=S.plan.filter(x=>x.type===A.type&&x.date<start).sort(byDate).pop(),chain=(prev?[prev]:[]).concat(seq);
   for(let i=1;i<chain.length;i++)if(groupOf(chain[i].recipeId)===groupOf(chain[i-1].recipeId)){note(`Не става: ${rec(chain[i-1].recipeId)?.name||''} и ${rec(chain[i].recipeId)?.name||''} ще са едно след друго`);return}
@@ -505,7 +507,7 @@ function swapEntries(aId,bId){const A=S.plan.find(x=>x.id===aId),B=S.plan.find(x
   commitPlan(removed,made,`Разменени: ${rec(A.recipeId)?.name||''} ↔ ${rec(B.recipeId)?.name||''}`)}
 let undoT;function drawUndo(){const el=document.getElementById('undoRoot');clearTimeout(undoT);if(!S.undo){el.innerHTML='';return}
   el.innerHTML=`<div class="undo" role="status"><span>${esc(S.undo.msg||('Махнато: '+S.undo.name+' · подредено наново'))}</span><button data-undo>Върни</button></div>`;undoT=setTimeout(()=>{S.undo=null;el.innerHTML=''},8000)}
-async function clearMonth(){const m=S.month;const ids=S.plan.filter(e=>{const d=parse(e.date);return !e.fixed&&d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear()}).map(e=>e.id);
+async function clearMonth(){const m=S.month;const ids=S.plan.filter(e=>{const d=parse(e.date);return !e.fixed&&d>=today()&&d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear()}).map(e=>e.id);
   for(const id of ids)await w(()=>S.db.collection('plan').doc(id).delete());closeSheet()}
 async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
 
@@ -518,7 +520,7 @@ function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&naviga
   const g=document.createElement('div');g.className='drag-ghost';g.textContent=DG.label;document.body.appendChild(g);DG.ghost=g;document.body.classList.add('dnd');
   document.querySelectorAll(`.pill[data-eid="${CSS.escape(DG.eid)}"]`).forEach(p=>p.classList.add('dragging'));dgMove(x,y)}
 function dgMove(x,y){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px';DG.target=dgTarget(x,y)}
-document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();
+document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();{const pe=S.plan.find(x=>x.id===p.dataset.eid);if(pe&&parse(pe.date)<today())return}
   DG={eid:p.dataset.eid,type:p.dataset.type,label:(rec(S.plan.find(x=>x.id===p.dataset.eid)?.recipeId)?.name)||p.textContent,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',active:false};
   if(DG.touch)DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),380)});
 document.addEventListener('pointermove',ev=>{if(!DG)return;const dist=Math.hypot(ev.clientX-DG.x,ev.clientY-DG.y);
@@ -548,7 +550,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.copyr!=null){const r=rec(D.copyr);copy(shopText('Пазаруване: '+r.name,[r]),document.getElementById('cpr'));return}
   if(D.copyweek!=null){const w0=S.week;const rs=S.plan.filter(e=>{const d=cookD(e);return d>=w0&&d<=add(w0,6)}).sort((a,b)=>a.date<b.date?-1:1).map(e=>rec(e.recipeId)).filter(Boolean);copy(shopText('Пазаруване '+fmt(w0)+' – '+fmt(add(w0,6)),rs),document.getElementById('cpw'));return}
   if(D.auto!=null){if(!Object.keys(S.recipes).length)return;autoFill();return}
-  if(D.clear!=null){sheet(`<h2>Изчисти ${MON[S.month.getMonth()]}?</h2><p>Всички планирани ястия, които започват този месец, ще бъдат премахнати. Рецептите остават.</p><div class="row"><button class="btn warn" data-clearok>Изчисти</button><button class="btn" data-close>Отказ</button></div>`);return}
+  if(D.clear!=null){sheet(`<h2>Изчисти ${MON[S.month.getMonth()]}?</h2><p>Ще се махнат ястията от днес до края на месеца. Миналите дни и рецептите остават.</p><div class="row"><button class="btn warn" data-clearok>Изчисти</button><button class="btn" data-close>Отказ</button></div>`);return}
   if(D.clearok!=null){clearMonth();return}
   if(D.spin!=null){spin();return}
   if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.shown||0)+ +n);return}
