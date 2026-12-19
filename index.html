@@ -271,6 +271,14 @@ body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
 .len span{flex:1;text-align:center;font-size:17px}
 .len b{font-size:26px;font-weight:600}
 .len small{display:block;font-size:14px;color:var(--mut)}
+.milkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;width:100%;border:1px solid #efe2bd;background:#fcf7e8;border-radius:14px;padding:12px 16px;margin:0 0 18px;text-align:left;cursor:pointer;font-size:15px;color:#45413c}
+.milkbar .ml{font-size:13px;color:var(--mut);width:100%}
+.milkbar .mi{display:inline-flex;align-items:center;gap:6px}
+.milkbar b{font-weight:600}
+.mrow{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;padding-top:2px}
+.mb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#f3e3b0;color:#5a4a1e;font-size:12px;font-weight:700;flex:none}
+.mb.due{background:#c9876b;color:#fff}
+@media(max-width:700px){.mb{width:18px;height:18px;font-size:11px}.milkbar{font-size:14px;gap:8px 14px}}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -325,18 +333,20 @@ function monthCount(id,ref){const y=ref.getFullYear(),mo=ref.getMonth();return S
 
 /* ---------- reminders ---------- */
 function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const left=Math.max(0,v.n);const daysTo1=Math.max(0,Math.floor(left/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(left/rate)-1))}})}
-function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
+function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length&&S.view!=='menu'?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
 
 /* ---------- views ---------- */
 function vMonth(){
   const m=S.month,first=monday(m),last=new Date(m.getFullYear(),m.getMonth()+1,0),t=today();
-  const ys=yState().filter(p=>!p.none),buyP=new Set(ys.filter(p=>p.k!=='kid').map(p=>ymd(p.buy))),buyK=new Set(ys.filter(p=>p.k==='kid').map(p=>ymd(p.buy)));
+  const ys=yState().filter(p=>!p.none),INI={mom:'М',dad:'Т',kid:'Д'},milkOn={};ys.forEach(p=>{const k=ymd(p.buy<t?t:p.buy);(milkOn[k]=milkOn[k]||[]).push(p)});
+  const badge=(p,due)=>`<span class="mb${due?' due':''}" title="Купи кисело мляко: ${esc(p.name)}" aria-label="Купи кисело мляко: ${esc(p.name)}">${INI[p.k]}</span>`;
+  const milkBar=ys.length?`<button class="milkbar" data-go="mlyako"><span class="ml">Кисело мляко – кога да се купи</span>${Object.keys(milkOn).sort().map(k=>{const d=parse(k),due=d<=t;return `<span class="mi">${milkOn[k].map(p=>badge(p,due)).join('')}<span>${milkOn[k].map(p=>esc(p.name)).join(' и ')} – <b${due?' style="color:var(--soup)"':''}>${due?'купи днес':'до '+fmtD(d)}</b></span></span>`}).join('')}</button>`:'';
   const cooks=new Set(S.plan.map(e=>ymd(cookD(e))));
   let h=`<div class="bar"><div class="nav2 mnav"><button class="btn" data-mm="-1" aria-label="Предишен месец">‹</button><span class="ttl">${MON[m.getMonth()]} ${m.getFullYear()}</span><button class="btn" data-mm="1" aria-label="Следващ месец">›</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn pri" data-auto>Разпредели менюто</button><button class="btn ico" data-clear aria-label="Изчисти месеца" title="Изчисти месеца"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div></div>`;
-  h+=`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
+  h+=milkBar+`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
   for(let w=first;w<=last;w=add(w,7)){
     h+=`<div class="wk${+w===+S.week?' sel':''}">`;
-    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${buyP.has(ymd(d))?'<span class="yd" title="Купи кисело мляко за мама и тати"></span>':''}${buyK.has(ymd(d))?'<span class="yd kid" title="Купи кисело мляко за детето"></span>':''}</div>`}
+    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b></div>`;const mo=milkOn[ymd(d)];if(mo)h+=`<div class="mrow" style="grid-row:4;grid-column:${i+1}">${mo.map(p=>badge(p,d<=t)).join('')}</div>`}
     ['soup','main'].forEach((type,ri)=>{
       let i=0;while(i<7){const d=add(w,i),e=eatenOn(type,d);
         if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
@@ -346,7 +356,7 @@ function vMonth(){
     });
     h+='</div>';
   }
-  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Кръгче = купи кисело мляко: <span class="yd" style="display:inline-block"></span> мама и тати, <span class="yd kid" style="display:inline-block"></span> детето. Натисни дата, за да видиш седмицата отдолу.</p>`;
+  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Под датата: кога да се купи кисело мляко – М мама, Т тати, Д детето. Натисни дата, за да видиш седмицата отдолу.</p>`;
   return h;
 }
 function vWeek(){
