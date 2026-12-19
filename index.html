@@ -709,7 +709,7 @@ async function addSpices(){if(S.spiced)return;S.spiced=true;try{if(await fbReq('
   try{const top=await fbReq('','GET');if(top===null){const seed=JSON.parse(document.getElementById('seed').textContent);await fbReq('','PATCH',seed)}}catch(e){fail(e);return}
   const db=fbDb;S.db=db;
   db.collection('recipes').onSnapshot(s=>{clearTimeout(timer);S.recipes={};s.docs.forEach(d=>{const x=d.data();if(x?.name)S.recipes[d.id]={...x,id:d.id}});S.loaded.r=true;S.err='';render();addSpices()},fail);
-  db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date&&e.type);S.loaded.p=true;render();cleanup1()},fail);
+  db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>{const x={...d.data(),id:d.id};delete x.fixed;return x}).filter(e=>e.date&&e.type);S.loaded.p=true;render();cleanup1()},fail);
   db.doc('yogurt/stock').onSnapshot(s=>{S.yog=s.exists?{...s.data()}:{};render()},()=>{});
 })();
 }
