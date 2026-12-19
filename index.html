@@ -257,7 +257,7 @@ nav button[aria-current=true]{color:#45413c;border-color:#c9c2b9}
 .reel.done{animation:land .6s cubic-bezier(.2,1.6,.4,1);background:#fbf6ea;border-color:#efe2bd}
 @media(prefers-reduced-motion:reduce){.reel.done{animation:none}}
 nav{display:flex;width:100%}
-nav button{flex:1 1 0;text-align:center;min-width:0}
+nav button{flex:1 1 auto;text-align:center;min-width:0}
 .mnav{width:100%;justify-content:space-between}
 .mnav .ttl{flex:1;min-width:0}
 .bar:has(.mnav) .row{width:100%}
@@ -281,7 +281,7 @@ body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
 <claude-header>
 <header><div class="wrap">
   <div class="top"><div><h1>Какво да ям?</h1><p class="sub">Планьор на седмичните гозби</p></div></div>
-  <nav id="tabs"><button data-v="menu">Меню</button><button data-v="recepti">Рецепти</button><button data-v="mlyako">Мляко</button><button data-v="iznenada">Изненадай ме</button></nav>
+  <nav id="tabs"><button data-v="menu">Меню</button><button data-v="recepti">Рецепти</button><button data-v="mlyako">Мляко</button><button data-v="iznenada">Не знам</button></nav>
 </div></header>
 </claude-header>
 <main class="wrap">
