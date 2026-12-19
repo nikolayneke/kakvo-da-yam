@@ -585,7 +585,7 @@ function clearTargets(){const t=ymd(today()),c=S.clr;return S.plan.filter(e=>!e.
 function clearAfter(){const t=today(),cur=['soup','main'].map(k=>eatenOn(k,t)).filter(Boolean);return cur.length?add(new Date(Math.max(...cur.map(e=>+span(e)[1]))),1):t}
 function openClear(){S.clr={s:ymd(clearAfter()),e:''};drawClear()}
 function drawClear(){const c=S.clr,n=clearTargets().length,t=ymd(today()),af=ymd(clearAfter()),me=ymd(new Date(S.month.getFullYear(),S.month.getMonth()+1,0)),chip=(on,attr,label)=>`<button class="qchip${on?' on':''}" ${attr}>${label}</button>`;
-  sheet(`<h2>Изчисти менюто</h2><p class="note" style="margin:4px 0 0">Махат се ястията в избрания период. Миналите дни, закрепените ястия и рецептите остават.</p>
+  sheet(`<h2>Изчисти менюто</h2><p class="note" style="margin:4px 0 0">Махат се ястията в избрания период. Миналите дни и рецептите остават.</p>
   <h3 class="sh">От</h3><div class="qrow">${chip(c.s===t,'data-cs="'+t+'"','Днес')}${af!==t?chip(c.s===af,'data-cs="'+af+'"','След текущите ястия'):''}</div><input type="date" id="clr-s" min="${t}" value="${c.s}">
   <h3 class="sh">До</h3><div class="qrow">${chip(!c.e,'data-ce=""','Без край')}${chip(c.e===me,'data-ce="'+me+'"','Края на '+MON[S.month.getMonth()])}</div><input type="date" id="clr-e" min="${c.s}" value="${c.e}">
   <p style="margin:18px 0 0">${n?`Ще се махнат <b>${n}</b> ${n===1?'ястие':'ястия'}: от ${fmtD(parse(c.s))}${c.e?' до '+fmtD(parse(c.e)):' нататък'}.`:'Няма ястия в този период.'}</p>
