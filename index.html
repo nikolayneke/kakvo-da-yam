@@ -308,6 +308,7 @@ const monday=d=>add(d,-dow(d));
 const diff=(a,b)=>Math.round((b-a)/864e5);
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const fmt=d=>d.getDate()+' '+MONS[d.getMonth()];
+const meals=r=>{const n=r.days||3;return n+' '+(r.type==='soup'?(n===1?'вечеря':'вечери'):(n===1?'обяд':'обяда'))};
 const fmtD=d=>WDL[dow(d)].toLowerCase()+', '+fmt(d);
 const cookD=e=>S.cook?.get(e.id)||add(parse(e.date),-1);
 function computeCook(){const m=new Map(),done=new Set(),es=[...S.plan].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
@@ -372,8 +373,8 @@ function vWeek(){
 }
 function vRecipes(){
   const list=type=>Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
-  const col=type=>`<section><h2>${type==='soup'?'Супи':'Основни'}</h2><div class="cards">${list(type).map(r=>`<button class="rc" data-open="${esc(r.id)}|"><span><b>${esc(r.name)}</b><br><span class="m">${r.days||3} дни · до ${r.perMonth||1}× в месеца${r.group?' · група: '+esc(r.group):''}</span></span><span class="chip ${type}">${(r.ingredients||[]).length} продукта</span></button>`).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`;
-  return `<div class="bar"><p class="note" style="margin:0">Рецептите са за 6 порции (2 души за 3 дни). Еднаква „група“ (напр. леща) не се повтаря в една седмица.</p><button class="btn pri" data-edit="">+ Нова рецепта</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
+  const col=type=>`<section><h2>${type==='soup'?'Супи':'Основни'}</h2><div class="cards">${list(type).map(r=>`<button class="rc" data-open="${esc(r.id)}|"><span><b>${esc(r.name)}</b><br><span class="m">${meals(r)} · до ${r.perMonth||1}× в месеца${r.group?' · група: '+esc(r.group):''}</span></span><span class="chip ${type}">${(r.ingredients||[]).length} продукта</span></button>`).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`;
+  return `<div class="bar"><p class="note" style="margin:0">Основното се яде на обяд, супата – на вечеря. Всеки ден е 2 порции (за двама). Еднаква „група“ (напр. леща) не се повтаря в една седмица.</p><button class="btn pri" data-edit="">+ Нова рецепта</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
 }
 function vYog(){
   const t=today(),m=new Date(t.getFullYear(),t.getMonth(),1),n=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(),ys=yState();
@@ -422,7 +423,7 @@ async function copy(text,el){let ok=false;try{await navigator.clipboard.writeTex
 function openRecipe(id,entryId){const r=rec(id);if(!r)return;const e=S.plan.find(x=>x.id===entryId),past=!!e&&parse(e.date)<today(),done=!!e&&span(e)[1]<today();
   const when=S.plan.filter(x=>x.recipeId===id&&parse(x.date)>=add(today(),-7)).sort((a,b)=>a.date<b.date?-1:1).slice(0,4).map(x=>fmt(cookD(x))).join(', ');
   sheet(`<div class="shd"><span class="chip ${r.type}">${TYPES[r.type]}</span><button class="xbtn" data-close aria-label="Затвори">×</button></div>
-  <h2 class="rt">${esc(r.name)}</h2><p class="note" style="margin:0">6 порции · стига за ${r.days||3} дни${e?' · яде се '+fmt(parse(e.date))+' – '+fmt(span(e)[1]):when?' · готви се: '+when:''}</p>
+  <h2 class="rt">${esc(r.name)}</h2><p class="note" style="margin:0">${(r.days||3)*2} порции · ${meals(r)}${e?' · яде се '+fmt(parse(e.date))+' – '+fmt(span(e)[1]):when?' · готви се: '+when:''}</p>
   <h3 class="sh">Продукти</h3>
   <ul class="ing" style="margin-top:4px">${(r.ingredients||[]).map(x=>`<li><span>${esc(x.n)}</span><span>${esc(x.q)}</span></li>`).join('')||'<li>Няма въведени продукти.</li>'}</ul>
   <button class="btn pri wide" data-copyr="${esc(id)}">Копирай продуктите</button><p class="ok" id="cpr"></p>
@@ -436,7 +437,7 @@ function openPick(type,date){const d=parse(date),cur=S.plan.find(e=>e.type===typ
   <div class="row" style="margin-top:14px">${cur&&!cur.fixed?`<button class="btn warn" data-del="${esc(cur.id)}">Премахни</button>`:''}<button class="btn" data-close>Отказ</button></div>`)}
 function openEdit(id){const r=id?rec(id):{type:'main',days:3,perMonth:1,ingredients:[]};
   sheet(`<h2>${id?'Редакция':'Нова рецепта'}</h2><form id="rf"><label>Име<input id="f-name" required value="${esc(r.name||'')}"></label>
-  <div class="g2"><label>Вид<select id="f-type"><option value="soup"${r.type==='soup'?' selected':''}>Супа</option><option value="main"${r.type==='main'?' selected':''}>Основно</option></select></label><label>Дни<input id="f-days" type="number" min="1" max="7" value="${r.days||3}"></label><label>Пъти в месеца<input id="f-per" type="number" min="1" max="6" value="${r.perMonth||1}"></label></div>
+  <div class="g2"><label>Вид<select id="f-type"><option value="soup"${r.type==='soup'?' selected':''}>Супа</option><option value="main"${r.type==='main'?' selected':''}>Основно</option></select></label><label>Дни (обеди или вечери)<input id="f-days" type="number" min="1" max="7" value="${r.days||3}"></label><label>Пъти в месеца<input id="f-per" type="number" min="1" max="6" value="${r.perMonth||1}"></label></div>
   <label>Група (по желание, напр. „леща“)<input id="f-group" value="${esc(r.group||'')}"></label>
   <label>Продукти — по един на ред: продукт – количество<textarea id="f-ing">${esc((r.ingredients||[]).map(x=>x.n+(x.q?' – '+x.q:'')).join('\n'))}</textarea></label>
   <label>Бележки<textarea id="f-notes" style="min-height:70px">${esc(r.notes||'')}</textarea></label>
@@ -449,7 +450,7 @@ async function w(fn){if(!S.db)return false;try{await fn();return true}catch(e){s
 function showToast(t){const el=document.getElementById('cpr')||document.getElementById('ferr');if(el)el.textContent=t;else{const v=document.getElementById('view');v.insertAdjacentHTML('afterbegin',`<p class="alert">${esc(t)}</p>`)}}
 async function saveRecipe(id){const g=k=>document.getElementById(k).value.trim();const name=g('f-name');if(!name)return;
   const ingredients=g('f-ing').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s+[–—-]\s+|\s*\|\s*|\t/);return{n:p[0].trim(),q:(p.slice(1).join(' ')||'').trim()}});
-  const data={name,type:g('f-type'),days:Math.max(1,+g('f-days')||3),perMonth:Math.max(1,+g('f-per')||1),group:g('f-group'),notes:g('f-notes'),ingredients,servings:6};
+  const data={name,type:g('f-type'),days:Math.max(1,+g('f-days')||3),perMonth:Math.max(1,+g('f-per')||1),group:g('f-group'),notes:g('f-notes'),ingredients,servings:Math.max(1,+g('f-days')||3)*2};
   const rid=id||slug(name);data.id=rid;if(await w(()=>S.db.collection('recipes').doc(rid).set(data)))closeSheet()}
 async function setEntry(type,date,recipeId){const r=rec(recipeId),id=type+'-'+date;
   if(await w(()=>S.db.collection('plan').doc(id).set({id,type,date,recipeId,days:r?.days||3})))closeSheet()}
