@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Какво да ям?</title>
+<meta name="claude:search" content="Месечен и седмичен планьор за домашно меню: супи и основни ястия, разпределени по дни, с рецепти, продукти и списък за пазаруване за копиране. Има автоматично и ръчно разпределение без повторения в седмицата и следене на наличното кисело мляко с напомняне за купуване. Прилича на семеен календар за хранене.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, family kitchen
+   IDEA a fridge-door meal planner: week strips with two coloured tracks, soup and main
+   PICTURE the month itself drawn as week strips with bars spanning the days each pot lasts
+   COLOUR white ground, ink #1d1a17, paprika #d9481f for soup, basil #2f7d46 for main, yolk #f3b61f for yogurt
+   TYPE Manrope throughout, light and airy
+   LAYOUT header with tabs; month strips full width; phone: same strips, 7 narrow columns */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#16130f);--ink:light-dark(#1d1a17,#f3eee8);--mut:light-dark(#6f675f,#a99f94);--line:light-dark(#e8e2db,#352f29);--soft:light-dark(#f6f2ee,#211d18);--soup:light-dark(#d9481f,#f0754c);--soupbg:light-dark(#fbe3d9,#4a2418);--main:light-dark(#2f7d46,#5cbf7a);--mainbg:light-dark(#dcefe1,#1c3a25);--yolk:#f3b61f;--kid:light-dark(#2f6fd6,#6aa2ff);--yolkbg:light-dark(#fdf1cc,#3d3214)}
+:root,:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);padding-block:18px 0}
+h1{font:700 clamp(26px,4.5vw,40px)/1.05 Manrope,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:500 22px/1.15 Manrope,system-ui,sans-serif;letter-spacing:-.01em;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav button{border:0;background:none;font:500 15px Manrope,system-ui,sans-serif;color:var(--mut);padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--ink)}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:42px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.warn{color:var(--soup)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 12px}
+.nav2{display:flex;align-items:center;gap:6px}
+.nav2 .btn{min-width:44px;padding-inline:0}
+.ttl{font:500 20px Manrope,system-ui,sans-serif;min-width:9em;text-align:center}
+.legend{display:flex;gap:14px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.alert{background:var(--yolkbg);border-left:5px solid var(--yolk);padding:12px 16px;border-radius:8px;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.note{color:var(--mut);font-size:14px}
+/* month */
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:3px;row-gap:4px;padding:8px 4px 10px;border-top:1px solid var(--line);border-radius:0}
+.wk.sel{background:var(--soft);border-radius:12px;border-top-color:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
+.wk.sel+.wk{border-top-color:transparent}
+.dn{font-size:13px;color:var(--mut);padding:2px 2px;display:flex;align-items:center;gap:4px;cursor:pointer;min-height:24px}
+.dn b{font-weight:600;color:var(--ink);padding:0 7px;border-radius:20px}
+.dn.out b{color:var(--mut);font-weight:400}
+.dn.cook b{background:var(--soup);color:#fff;font-weight:600}
+.dn.today b{box-shadow:0 0 0 2px var(--ink)}
+.yd{width:8px;height:8px;border-radius:50%;background:var(--yolk)}
+.yd.kid{background:var(--kid)}
+.pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:32px}
+.pill.start{border-left:4px solid var(--soup);font-weight:600}
+.pill.cont{border-top-left-radius:0;border-bottom-left-radius:0}
+.pill.fade{opacity:.45;color:var(--mut);border-style:dashed}
+.mk{display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:1px;background:var(--mut)}
+.mk.soup{border-radius:50%}.mk.main{border-radius:1px}
+.empty{border:1.5px dashed var(--line);background:none;border-radius:8px;color:var(--mut);cursor:pointer;min-height:32px;font-size:15px}
+.empty:hover{border-color:var(--mut);color:var(--ink)}
+.whead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:3px;font-size:13px;color:var(--mut);padding:0 6px 6px}
+/* week */
+.wsec{margin-top:18px;padding-top:20px;border-top:2px solid var(--ink)}
+.rib{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:4px}
+.rd{border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
+.rd span{font-size:13px;color:var(--mut)}
+.rd b{font:600 22px/1.2 Manrope,system-ui,sans-serif}
+.rd small{font-size:12px;font-weight:600;min-height:1.4em}
+.rd.cook{background:var(--soup);border-color:var(--soup);color:#fff}
+.rd.cook span{color:#fff;opacity:.85}
+.rd.today{box-shadow:0 0 0 2px var(--ink)}
+.ags{display:grid;gap:10px;margin-top:16px}
+.ag{display:grid;grid-template-columns:6em minmax(0,1fr);gap:14px;border:1px solid var(--line);border-left:6px solid var(--soup);border-radius:14px;padding:14px}
+.ag.past{opacity:.5}
+.agd b{display:block;font:700 38px/1 Manrope,system-ui,sans-serif;color:var(--soup)}
+.agd span{font-size:14px;color:var(--mut)}
+.agk{font-size:13px;font-weight:600;color:var(--soup)}
+.agl{display:grid;gap:8px;align-content:start}
+.agi{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;background:var(--soft);border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
+.agi .tl{font-size:13px;color:var(--mut);min-width:5.5em}
+.agi .an{font-weight:600;font-size:17px;flex:1 1 10em}
+.agi .note{flex-basis:100%;padding-left:calc(5.5em + 10px)}
+.gaps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gap{border:1.5px dashed var(--line);background:none;border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--mut);text-align:left;font-size:15px}
+.gap:hover{border-color:var(--mut);color:var(--ink)}
+.shop{background:var(--soft);border-radius:14px;padding:18px;margin-block:18px}
+/* recipes */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-block:8px 30px}
+.cards{display:grid;gap:8px;margin-top:12px}
+.rc{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);cursor:pointer;text-align:left;width:100%}
+.rc:hover{border-color:var(--mut)}
+.rc .m{font-size:13px;color:var(--mut)}
+.chip{font-size:12px;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.chip.soup{background:var(--soupbg)}.chip.main{background:var(--mainbg)}
+/* yogurt */
+.yg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-block:10px}
+.yc{border:1px solid var(--line);border-radius:14px;padding:16px}
+.yc .big{font:700 44px/1 Manrope,system-ui,sans-serif;letter-spacing:-.02em}
+.yc.low{border-color:var(--yolk);background:var(--yolkbg)}
+.strip{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px;margin-block:12px 6px}
+.strip span{height:16px;border-radius:2px;background:var(--line)}
+.strip span.f{background:var(--yolk)}.strip span.b{background:var(--soup)}.strip span.t{outline:2px solid var(--ink);outline-offset:1px}
+.step{display:flex;align-items:center;gap:8px;margin-top:12px}
+.step .btn{width:44px;padding:0;font-size:20px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:min(640px,100%);max-height:88svh;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin-bottom:6px}
+.ing{list-style:none;padding:0;margin:14px 0}
+.ing li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ing li span:last-child{color:var(--mut);white-space:nowrap}
+label{display:block;font-size:14px;color:var(--mut);margin-top:12px}
+input,select,textarea{font:16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;margin-top:4px}
+textarea{min-height:170px;line-height:1.5}
+.g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick{display:grid;gap:6px;margin-top:12px}
+.pick button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 13px;cursor:pointer}
+.pick button.cur{border-color:var(--ink);border-width:2px}
+.pick small{color:var(--mut)}
+.pick small.w{color:var(--soup)}
+.ok{color:var(--main);font-weight:600;font-size:14px}
+.status{padding:40px 0;color:var(--mut)}
+.surp{min-height:calc(100svh - 170px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding-block:24px}
+.reel{font:700 clamp(28px,7vw,64px)/1.1 Manrope,system-ui,sans-serif;letter-spacing:-.02em;min-height:2.6em;display:flex;align-items:center;justify-content:center;padding:18px 24px;border-radius:24px;background:var(--soft);width:min(760px,100%);overflow-wrap:anywhere;animation:roll .14s ease-out}
+.reel.soup{background:var(--soupbg);box-shadow:inset 0 6px 0 var(--soup)}
+.reel.main{background:var(--mainbg);box-shadow:inset 0 6px 0 var(--main)}
+.reel.done{animation:land .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes roll{from{transform:translateY(-22px);opacity:.25}to{transform:none;opacity:1}}
+@keyframes land{from{transform:scale(.88)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.reel,.reel.done{animation:none}}
+.spinbtn{border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:500 20px Manrope,system-ui,sans-serif;padding:18px 40px;min-height:64px;cursor:pointer}
+.spinbtn:disabled{opacity:.6;cursor:default}
+@media(max-width:700px){.rib{gap:3px}.rd{padding:6px 0;border-radius:9px}.rd b{font-size:17px}.rd small{font-size:11px}.ag{grid-template-columns:4em minmax(0,1fr);gap:10px;padding:12px}.agd b{font-size:30px}.agi .note{padding-left:0}.pill{padding:5px 4px}.pill .mk{display:none}.dn b{padding:0 5px}}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.yg{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day .d{grid-column:1/-1}.day .d small{display:inline;margin-left:6px}.wk{column-gap:2px}.pill{padding:6px 5px;font-size:12px}.pill .dot{display:none}.whead{padding-inline:2px}}
+/* light, airy restyle */
+body{font-size:17px;line-height:1.6;background:#fff;color:#1f1d1b}
+header{padding-block:36px 0;border-bottom:1px solid var(--line)}
+h1{font-weight:700;font-size:clamp(28px,4vw,40px);letter-spacing:-.03em}
+h2{font-weight:600;font-size:22px;letter-spacing:-.015em}
+nav{gap:8px;margin-top:24px}
+nav button{font-size:16px;padding:12px 14px}
+.legend{font-size:15px}
+.bar{padding-block:36px 20px;gap:16px}
+.ttl{font-weight:600;font-size:22px;letter-spacing:-.01em}
+.btn{border-radius:12px;padding:10px 18px;min-height:46px;font-size:16px;font-weight:600}
+.note{font-size:15px;line-height:1.6;color:var(--mut)}
+.whead{font-size:14px;padding:0 6px 10px}
+.wk{row-gap:8px;column-gap:6px;padding:14px 6px 16px}
+.wk.sel{background:#f7f5f2;box-shadow:inset 0 0 0 1.5px #1f1d1b;border-radius:14px}
+.dn{font-size:15px;min-height:28px}
+.dn b{font-weight:600;padding:1px 8px}
+.pill{font-size:14px;min-height:40px;padding:8px 10px;border-radius:10px;border-color:#ebe6e0}
+.empty{min-height:40px;border-radius:10px;border-color:#ebe6e0}
+.wsec{margin-top:40px;padding-top:36px;border-top:1px solid var(--line)}
+.rib{gap:10px;margin-top:8px}
+.rd{padding:14px 4px;border-radius:14px;border-color:#ebe6e0;gap:4px}
+.rd span{font-size:14px}
+.rd b{font-weight:600;font-size:24px}
+.rd small{font-size:13px}
+.ags{gap:16px;margin-top:28px}
+.ag{padding:22px;gap:22px;border-radius:16px;border-color:#ebe6e0;border-left-width:5px}
+.agd b{font-weight:700;font-size:40px;letter-spacing:-.03em}
+.agd span{font-size:15px}
+.agk{font-size:14px;letter-spacing:.01em}
+.agl{gap:10px}
+.agi{padding:14px 16px;border-radius:12px;background:#f7f5f2}
+.agi .tl{font-size:14px}
+.agi .an{font-size:18px}
+.gaps{gap:12px;margin-top:20px}
+.gap{padding:14px 18px;font-size:16px;border-radius:12px}
+.shop{background:#f7f5f2;border-radius:18px;padding:28px;margin-block:36px}
+.ing li{padding:12px 0;font-size:16px}
+.cols{gap:40px;padding-block:12px 48px}
+.cards{gap:12px;margin-top:18px}
+.rc{padding:18px 20px;border-radius:14px}
+.rc .m{font-size:14px}
+.yg{gap:20px;padding-block:16px}
+.yc{padding:24px;border-radius:18px}
+.yc .big{font-weight:700;font-size:48px}
+.sheet{padding:28px max(28px,env(safe-area-inset-left,0px)) calc(32px + env(safe-area-inset-bottom,0px))}
+label{font-size:15px;margin-top:16px}
+.pick{gap:10px;margin-top:18px}
+.pick button{padding:14px 16px;border-radius:12px}
+.alert{padding:16px 20px;margin-top:24px;font-size:16px}
+.spinbtn{font-weight:600}
+@media(max-width:700px){body{font-size:16px}header{padding-block:24px 0}.bar{padding-block:24px 14px}.wk{column-gap:3px;padding:10px 2px 12px}.pill{font-size:12px;min-height:36px;padding:6px 5px}.empty{min-height:36px}.dn{font-size:13px}.dn b{padding:0 5px}.rib{gap:4px}.rd{padding:10px 0}.rd b{font-size:18px}.rd span,.rd small{font-size:12px}.ag{padding:16px;gap:12px}.agd b{font-size:30px}.shop{padding:20px}.yc{padding:20px}}
+/* soft, low-contrast palette */
+:root{--ink:#45413c;--mut:#8f887f;--line:#efebe5;--soft:#faf8f5;--soup:#c9876b;--soupbg:#f7ebe5;--main:#8fa98f;--mainbg:#eef3ec;--yolk:#e8c872;--yolkbg:#fbf5e3;--kid:#93b2d6}
+body{color:#45413c;background:#fefdfb}
+h1,h2,.ttl{color:#3f3b37;font-weight:600}
+nav button{color:#a39c93}
+nav button[aria-current=true]{color:#45413c;border-color:#c9c2b9}
+.btn{border-color:#ebe6df;color:#55504a;font-weight:500}
+.btn.pri{background:#ece6df;color:#45413c;border-color:#ece6df}
+.btn.warn{color:#b9826c}
+.wk.sel{background:#faf7f3;box-shadow:inset 0 0 0 1.5px #e3ddd5}
+.dn b{color:#55504a;font-weight:500}
+.dn.cook b{background:#f5e3da;color:#a9684e;font-weight:600}
+.dn.today b{box-shadow:0 0 0 1.5px #bdb5ab}
+.pill{color:#55504a;border-color:#efeae4;font-weight:500}
+.pill.start{border-left-color:#e2b4a1;font-weight:500}
+.pill.fade{opacity:.55}
+.empty{border-color:#eeeae4;color:#c4bdb4}
+.wsec{border-top-color:#efebe5}
+.rd{border-color:#efeae4;color:#55504a}
+.rd b{font-weight:500}
+.rd.cook{background:#f7e8e0;border-color:#f0d6ca;color:#a9684e}
+.rd.cook span{color:#b47b64;opacity:1}
+.rd.today{box-shadow:0 0 0 1.5px #c9c2b9}
+.ag{border-color:#efeae4;border-left-color:#e6bfae}
+.agd b{color:#b9785e;font-weight:600}
+.agk{color:#b47b64;font-weight:500}
+.agi{background:#faf7f3}
+.agi .an{font-weight:500;color:#45413c}
+.shop{background:#faf7f3}
+.ing li{border-bottom-color:#f1ede8}
+.rc{border-color:#efeae4}
+.chip.soup{background:#f7ebe5}.chip.main{background:#eef3ec}
+.yc{border-color:#efeae4}
+.yc .big{font-weight:600;color:#4a4540}
+.yc.low{border-color:#ecd9a3}
+.strip span{background:#f1ede8}
+.strip span.t{outline:1.5px solid #bdb5ab}
+.alert{border-left-color:#e8c872;background:#fcf7e8}
+.spinbtn{background:#ece6df;color:#45413c}
+.pick button.cur{border-color:#c9c2b9}
+.scrim{background:rgba(60,55,50,.22)}
+.ok{color:#7f9a7f}
+.reel,.reel.soup,.reel.main,.reel.done{height:3.4em;min-height:0;overflow:hidden;font-size:clamp(24px,5.5vw,48px);line-height:1.25;font-weight:600;color:#45413c;background:#faf7f3;box-shadow:none;animation:none;border:1px solid #efeae4}
+.surp .note{min-height:1.6em}
+.spinbtn{min-width:15em}
+.dn.cook b{background:none;color:#55504a;font-weight:500}
+.dn.out.cook b{color:var(--mut);font-weight:400}
+.pill.start{border-left-color:#d6cfc6}
+.ytot{display:flex;flex-wrap:wrap;gap:16px 48px;padding:4px 0 12px}
+.ytot b{display:block;font-size:34px;font-weight:600;color:#4a4540;line-height:1.2}
+.btn.ico{width:46px;min-width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:#8f887f}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#5b5650;color:#fff;border-radius:14px;padding:10px 12px 10px 18px;display:flex;gap:12px;align-items:center;z-index:9;width:max-content;max-width:calc(100% - 32px);font-size:15px}
+.undo button{background:none;border:0;color:#f3dcae;font-weight:600;cursor:pointer;padding:8px 10px;font-size:15px}
+.shd{display:flex;justify-content:space-between;align-items:center}
+.xbtn{border:0;background:none;font-size:28px;line-height:1;color:#a39c93;width:44px;height:44px;cursor:pointer;margin-right:-10px}
+.rt{margin:10px 0 4px}
+.sh{font-size:14px;font-weight:600;color:#8f887f;margin:26px 0 0;letter-spacing:.01em}
+.btn.wide{width:100%;margin-top:16px}
+.g2b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.lnk{display:block;margin:26px auto 0;border:0;background:none;color:#8f887f;text-decoration:underline;text-underline-offset:3px;font-size:15px;cursor:pointer;padding:8px}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.reel.done{animation:land .6s cubic-bezier(.2,1.6,.4,1);background:#fbf6ea;border-color:#efe2bd}
+@media(prefers-reduced-motion:reduce){.reel.done{animation:none}}
+nav{display:flex;width:100%}
+nav button{flex:1 1 0;text-align:center;min-width:0}
+.mnav{width:100%;justify-content:space-between}
+.mnav .ttl{flex:1;min-width:0}
+.bar:has(.mnav) .row{width:100%}
+.bar:has(.mnav) .row .btn.pri{flex:1}
+.pill{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.pill.dragging{opacity:.35}
+.pill.drop-ok{background:#fbf1ec;border-color:#e2b4a1;box-shadow:inset 0 0 0 1px #e2b4a1}
+.drag-ghost{position:fixed;z-index:30;pointer-events:none;padding:9px 14px;border-radius:12px;background:#fff;border:1px solid #e3ddd5;box-shadow:0 8px 22px rgba(60,55,50,.16);font-size:15px;font-weight:500;color:#45413c;transform:translate(-50%,-130%);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
+.len{display:flex;align-items:center;gap:14px;margin-top:10px}
+.len .btn{width:48px;min-width:48px;padding:0;font-size:22px}
+.len .btn:disabled{opacity:.35}
+.len span{flex:1;text-align:center;font-size:17px}
+.len b{font-size:26px;font-weight:600}
+.len small{display:block;font-size:14px;color:var(--mut)}
+.sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
+@media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
+@media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
+</style>
+
+<claude-header>
+<header><div class="wrap">
+  <div class="top"><div><h1>Какво да ям?</h1><p class="sub">Планьор на седмичните гозби</p></div></div>
+  <nav id="tabs"><button data-v="menu">Меню</button><button data-v="recepti">Рецепти</button><button data-v="mlyako">Мляко</button><button data-v="iznenada">Изненадай ме</button></nav>
+</div></header>
+</claude-header>
+<main class="wrap">
+  <div id="yalert"></div>
+  <div id="view"><p class="status">Зареждане на менюто…</p></div>
+</main>
+<div id="sheetRoot"></div><div id="undoRoot"></div>
+
+<script>
+{
+const WD=['пн','вт','ср','чт','пт','сб','нд'];
+const WDL=['Понеделник','Вторник','Сряда','Четвъртък','Петък','Събота','Неделя'];
+const MON=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
+const MONS=['яну','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
+const TYPES={soup:'Супа',main:'Основно'};
+const PEOPLE=[['kid','Детето',0.5],['mom','Мама',0.5],['dad','Тати',0.5]];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const dow=d=>(d.getDay()+6)%7;
+const monday=d=>add(d,-dow(d));
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const fmt=d=>d.getDate()+' '+MONS[d.getMonth()];
+const fmtD=d=>WDL[dow(d)].toLowerCase()+', '+fmt(d);
+const cookD=e=>S.cook?.get(e.id)||add(parse(e.date),-1);
+function computeCook(){const m=new Map(),done=new Set(),es=[...S.plan].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  for(const e of es){if(done.has(e.id))continue;const A=parse(e.date),cd=add(A,-1);m.set(e.id,cd);done.add(e.id);
+    const o=es.find(x=>!done.has(x.id)&&x.type!==e.type&&x.date>=e.date);if(o&&parse(o.date)<add(A,e.days||3)){m.set(o.id,cd);done.add(o.id)}}
+  return m}
+
+const S={recipes:{},plan:[],yog:{},view:'menu',month:new Date(today().getFullYear(),today().getMonth(),1),week:monday(today()),db:null,loaded:{r:false,p:false},err:''};
+
+/* ---------- plan helpers ---------- */
+const rec=id=>S.recipes[id];
+const span=e=>[parse(e.date),add(parse(e.date),(e.days||3)-1)];
+function eatenOn(type,d){let best=null;for(const e of S.plan){if(e.type!==type)continue;const[a,b]=span(e);if(a<=d&&d<=b&&(!best||e.date>best.date))best=e}return best}
+const groupOf=id=>(rec(id)?.group||'').trim().toLowerCase()||id;
+function weekHas(type,group,d,skipId){const m=monday(d),s=add(m,6);return S.plan.some(e=>e.type===type&&e.id!==skipId&&groupOf(e.recipeId)===group&&(()=>{const[a,b]=span(e);return a<=s&&b>=m})())}
+function monthCount(id,ref){const y=ref.getFullYear(),mo=ref.getMonth();return S.plan.filter(e=>e.recipeId===id&&parse(e.date).getMonth()===mo&&parse(e.date).getFullYear()===y).length}
+
+/* ---------- reminders ---------- */
+function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const left=Math.max(0,v.n);const daysTo1=Math.max(0,Math.floor(left/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(left/rate)-1))}})}
+function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
+
+/* ---------- views ---------- */
+function vMonth(){
+  const m=S.month,first=monday(m),last=new Date(m.getFullYear(),m.getMonth()+1,0),t=today();
+  const ys=yState().filter(p=>!p.none),buyP=new Set(ys.filter(p=>p.k!=='kid').map(p=>ymd(p.buy))),buyK=new Set(ys.filter(p=>p.k==='kid').map(p=>ymd(p.buy)));
+  const cooks=new Set(S.plan.map(e=>ymd(cookD(e))));
+  let h=`<div class="bar"><div class="nav2 mnav"><button class="btn" data-mm="-1" aria-label="Предишен месец">‹</button><span class="ttl">${MON[m.getMonth()]} ${m.getFullYear()}</span><button class="btn" data-mm="1" aria-label="Следващ месец">›</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn pri" data-auto>Разпредели менюто</button><button class="btn ico" data-clear aria-label="Изчисти месеца" title="Изчисти месеца"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div></div>`;
+  h+=`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
+  for(let w=first;w<=last;w=add(w,7)){
+    h+=`<div class="wk${+w===+S.week?' sel':''}">`;
+    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${buyP.has(ymd(d))?'<span class="yd" title="Купи кисело мляко за мама и тати"></span>':''}${buyK.has(ymd(d))?'<span class="yd kid" title="Купи кисело мляко за детето"></span>':''}</div>`}
+    ['soup','main'].forEach((type,ri)=>{
+      let i=0;while(i<7){const d=add(w,i),e=eatenOn(type,d);
+        if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
+        let j=i+1;while(j<7&&eatenOn(type,add(w,j))===e)j++;
+        const r=rec(e.recipeId),start=e.date===ymd(d),li=diff(w,span(e)[1]),nm=esc(r?.name||'—'),at=`data-open="${esc(e.recipeId)}|${esc(e.id)}" data-eid="${esc(e.id)}" data-type="${type}" title="${TYPES[type]}: ${esc(r?.name||'Изтрита рецепта')}"`,mk=`<span class="mk ${type}"></span>`;
+        h+=`<button class="pill ${type}${start?' start':' cont'}" style="grid-row:${ri+2};grid-column:${i+1}/span ${j-i}" ${at}>${mk}${nm}</button>`;i=j}
+    });
+    h+='</div>';
+  }
+  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Кръгче = купи кисело мляко: <span class="yd" style="display:inline-block"></span> мама и тати, <span class="yd kid" style="display:inline-block"></span> детето. Натисни дата, за да видиш седмицата отдолу.</p>`;
+  return h;
+}
+function vWeek(){
+  const w=S.week,t=today(),days=[0,1,2,3,4,5,6].map(i=>add(w,i));
+  const inW=S.plan.filter(e=>{const d=cookD(e);return d>=w&&d<=add(w,6)}).sort((a,b)=>a.date<b.date?-1:a.type==='soup'?-1:1);
+  const by={};inW.forEach(e=>{const k=ymd(cookD(e));(by[k]=by[k]||[]).push(e)});
+  let h=`<section class="wsec"><div class="bar" style="padding-top:0"><h2>Седмица ${fmt(w)} – ${fmt(add(w,6))}</h2><div class="nav2"><button class="btn" data-ww="-7" aria-label="Предишна седмица">‹</button><button class="btn" data-ww="0" style="padding-inline:12px;min-width:0">Днес</button><button class="btn" data-ww="7" aria-label="Следваща седмица">›</button></div></div>`;
+  h+=`<div class="rib">${days.map(d=>{const c=by[ymd(d)];return`<div class="rd${c?' cook':''}${+d===+t?' today':''}"><span>${WD[dow(d)]}</span><b>${d.getDate()}</b><small>${c?'Готви':''}</small></div>`}).join('')}</div>`;
+  h+='<div class="ags">';
+  if(!inW.length)h+='<p class="note">Тази седмица няма планирано готвене.</p>';
+  for(const date of Object.keys(by).sort()){const d=parse(date);
+    h+=`<div class="ag${d<t?' past':''}"><div class="agd"><b>${d.getDate()}</b><span>${WDL[dow(d)]}</span></div><div class="agl"><span class="agk">${+d===+t?'Готви днес вечерта':d<t?'Сготвено':'Сготви вечерта'}</span>${by[date].map(e=>{const r=rec(e.recipeId);return`<button class="agi" data-open="${esc(e.recipeId)}|${esc(e.id)}"><span class="tl"><span class="mk ${e.type}"></span>${TYPES[e.type]}</span><span class="an">${esc(r?.name||'Изтрита рецепта')}</span><span class="note">яде се от ${fmtD(parse(e.date))} до ${fmtD(span(e)[1])}</span></button>`}).join('')}</div></div>`}
+  h+='</div>';
+  const gaps=['soup','main'].map(type=>{const d=days.find(x=>!eatenOn(type,x));return d?`<button class="gap" data-pick="${type}|${ymd(d)}">+ ${TYPES[type]} липсва от ${fmtD(d)}</button>`:''}).join('');
+  if(gaps)h+=`<div class="gaps">${gaps}</div>`;
+  h+=`<div class="shop"><h2>Пазаруване за седмицата</h2><p class="note">Продуктите за всичко, което се готви от ${fmt(w)} до ${fmt(add(w,6))}.</p>`;
+  if(!inW.length)h+='<p>Няма планирано готвене тази седмица.</p>';
+  else{h+=inW.map(e=>{const r=rec(e.recipeId);return r?`<p style="margin:12px 0 4px"><b>${esc(r.name)}</b> <span class="note">· готви се ${fmt(cookD(e))}</span></p><ul class="ing" style="margin:0">${(r.ingredients||[]).map(x=>`<li><span>${esc(x.n)}</span><span>${esc(x.q)}</span></li>`).join('')}</ul>`:''}).join('');
+    h+=`<div class="row" style="margin-top:14px"><button class="btn pri" data-copyweek>Копирай списъка</button><a class="btn" href="https://keep.google.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Отвори Google Keep</a><span class="ok" id="cpw"></span></div>`}
+  return h+'</div></section><div style="height:24px"></div>';
+}
+function vRecipes(){
+  const list=type=>Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+  const col=type=>`<section><h2>${type==='soup'?'Супи':'Основни'}</h2><div class="cards">${list(type).map(r=>`<button class="rc" data-open="${esc(r.id)}|"><span><b>${esc(r.name)}</b><br><span class="m">${r.days||3} дни · до ${r.perMonth||1}× в месеца${r.group?' · група: '+esc(r.group):''}</span></span><span class="chip ${type}">${(r.ingredients||[]).length} продукта</span></button>`).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`;
+  return `<div class="bar"><p class="note" style="margin:0">Рецептите са за 6 порции (2 души за 3 дни). Еднаква „група“ (напр. леща) не се повтаря в една седмица.</p><button class="btn pri" data-edit="">+ Нова рецепта</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
+}
+function vYog(){
+  const t=today(),m=new Date(t.getFullYear(),t.getMonth(),1),n=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(),ys=yState();
+  const tot=ys.reduce((a,p)=>a+(p.none?0:p.shown),0),totB=ys.reduce((a,p)=>a+(S.yog[p.k]?.bought||0),0);
+  const buyRow=k=>`<div class="step"><button class="btn" data-yd="${k}|-0.5" aria-label="Махни половин">−½</button><input type="number" min="0.5" step="0.5" id="yin-${k}" inputmode="decimal" placeholder="брой" style="width:5.5em;margin:0"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-ybuy="${k}">Купих</button></div>`;
+  return `<div class="bar"><h2>Кисело мляко в хладилника</h2><span class="note">Всеки изяжда по 1 кофичка за 2 дни</span></div>
+  <div class="ytot"><div><span class="note">Общо в хладилника</span><b>${fmtN(tot)}</b></div><div><span class="note">Общо купени досега</span><b>${fmtN(totB)}</b></div></div>
+  <div class="yg">${ys.map(p=>{
+    if(p.none)return `<div class="yc"><b>${esc(p.name)}</b><p class="note">Въведи колко кофички има сега.</p><div class="step"><input type="number" min="0" step="0.5" id="yin-${p.k}" inputmode="decimal" placeholder="брой" style="width:5.5em;margin:0"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-yset="${p.k}">Запиши</button></div></div>`;
+    let cells='';for(let i=1;i<=31;i++){if(i>n){cells+='<span style="visibility:hidden"></span>';continue}const d=new Date(m.getFullYear(),m.getMonth(),i);cells+=`<span class="${+d===+p.buy?'b':(d>=t&&d<=p.lastsTo)?'f':''}${+d===+t?' t':''}" title="${i} ${MONS[m.getMonth()]}"></span>`}
+    return `<div class="yc${p.low?' low':''}"><b>${esc(p.name)}</b><div class="big">${fmtN(p.shown)}</div><span class="note">${p.shown===1?'кофичка':'кофички'} сега · стига до ${fmtD(p.lastsTo)}</span><div class="strip">${cells}</div><span class="note">${p.low?'<b style="color:var(--ink)">Купи днес</b>':'Купи до '+fmtD(p.buy)} · купени общо ${fmtN(S.yog[p.k]?.bought||0)}</span>${buyRow(p.k)}</div>`}).join('')}</div><p class="note">Въведи колко кофички си купил и натисни „Купих“ – добавят се към наличните. „−½“ маха половин кофичка. Наличността се променя само с тези бутони, а датата за купуване се смята от оставащите кофички.</p>`;
+}
+const fmtN=x=>String(Math.round(x*2)/2).replace('.',',');
+const ymdD=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+
+function vSurprise(){const sp=S.sp||{},r=sp.id?rec(sp.id):null;
+  return `<div class="surp"><div class="reel ${sp.type||''}${sp.done?' done':''}">${sp.text?esc(sp.text):'Какво ще готвим?'}</div><p class="note">${sp.done&&r?TYPES[r.type]+' · стига за '+(r.days||3)+' дни':'Случайно ястие от цялото меню'}</p><button class="spinbtn" data-spin${sp.running?' disabled':''}>${sp.running?'Върти се…':sp.done?'Завърти пак':'Изненадай ме'}</button><button class="btn" ${sp.done&&r?`data-open="${esc(r.id)}|"`:'style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Виж рецептата</button></div>`}
+function chime(){try{const ac=S.ac;if(!ac)return;const t0=ac.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.09);g.gain.linearRampToValueAtTime(.12,t0+i*.09+.02);g.gain.exponentialRampToValueAtTime(.001,t0+i*.09+.6);o.connect(g).connect(ac.destination);o.start(t0+i*.09);o.stop(t0+i*.09+.65)})}catch(e){}}
+function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=document.createElement('canvas');cv.className='confetti';document.body.appendChild(cv);const dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const cols=['#e8c872','#c9876b','#8fa98f','#93b2d6','#d9b8a8','#b9a8d0'],ox=W/2,oy=H*.42;
+  const P=Array.from({length:110},()=>{const a=Math.random()*Math.PI*2,v=4+Math.random()*8;return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,s:4+Math.random()*5,c:cols[Math.random()*cols.length|0],sp:(Math.random()-.5)*.3}});
+  let f=0;const step=()=>{c.clearRect(0,0,W,H);f++;P.forEach(p=>{p.vy+=.22;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.sp;c.save();c.translate(p.x,p.y);c.rotate(p.r);c.globalAlpha=Math.max(0,1-f/110);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()});if(f<110)requestAnimationFrame(step);else cv.remove()};requestAnimationFrame(step)}
+function spin(){const rs=Object.values(S.recipes);if(!rs.length||S.sp?.running)return;
+  const fin=rs[Math.floor(Math.random()*rs.length)],steps=matchMedia('(prefers-reduced-motion: reduce)').matches?1:30;let i=0,last=null;
+  const tick=()=>{let r;if(i>=steps-1)r=fin;else{do{r=rs[Math.floor(Math.random()*rs.length)]}while(rs.length>1&&r===last)}last=r;i++;const done=i>=steps;
+    S.sp={running:!done,done,text:r.name,type:r.type,id:r.id};if(S.view==='iznenada')render();if(!done)setTimeout(tick,45+Math.pow(i/steps,3)*450);else celebrate()};
+  tick()}
+function render(){S.cook=computeCook();
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
+  renderAlert();
+  const v=document.getElementById('view');
+  if(S.err){v.innerHTML=`<p class="status">${esc(S.err)}</p>`;return}
+  if(!S.loaded.r||!S.loaded.p){v.innerHTML='<p class="status">Зареждане на менюто…</p>';return}
+  v.innerHTML=S.view==='recepti'?vRecipes():S.view==='mlyako'?vYog():S.view==='iznenada'?vSurprise():vMonth()+vWeek();
+}
+
+/* ---------- sheets ---------- */
+const sheetRoot=document.getElementById('sheetRoot');
+const closeSheet=()=>{sheetRoot.innerHTML=''};
+function sheet(html){sheetRoot.innerHTML=`<div class="scrim" data-close><div class="sheet" role="dialog">${html}</div></div>`}
+const SKIP=/олио|зехтин|сол\b|^сол|пипер(?!к)|кимион|куркума|чубрица|дафинов|джоджен|кориандър|орехче|подправ/i;
+function shopText(title,rs){const m=new Map();rs.forEach(r=>(r.ingredients||[]).forEach(x=>{const n=(x.n||'').trim();if(!n||SKIP.test(n)||/по вкус/i.test(x.q||''))return;x={n,q:/мл/i.test(x.q||'')?'':x.q};const k=n.toLowerCase();if(!m.has(k))m.set(k,{n,q:[]});if(x.q)m.get(k).q.push(x.q.trim())}));return [...m.values()].map(v=>v.n+(v.q.length?' – '+v.q.join(' + '):'')).join('\n')}
+async function copy(text,el){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(_){}}
+  if(el)el.textContent=ok?'Копирано ✓ Постави го в чеклист в Keep – всеки ред става отделна точка':'Не се копира — маркирай списъка ръчно'}
+function openRecipe(id,entryId){const r=rec(id);if(!r)return;const e=S.plan.find(x=>x.id===entryId);
+  const when=S.plan.filter(x=>x.recipeId===id&&parse(x.date)>=add(today(),-7)).sort((a,b)=>a.date<b.date?-1:1).slice(0,4).map(x=>fmt(cookD(x))).join(', ');
+  sheet(`<div class="shd"><span class="chip ${r.type}">${TYPES[r.type]}</span><button class="xbtn" data-close aria-label="Затвори">×</button></div>
+  <h2 class="rt">${esc(r.name)}</h2><p class="note" style="margin:0">6 порции · стига за ${r.days||3} дни${e?' · яде се '+fmt(parse(e.date))+' – '+fmt(span(e)[1]):when?' · готви се: '+when:''}</p>
+  <h3 class="sh">Продукти</h3>
+  <ul class="ing" style="margin-top:4px">${(r.ingredients||[]).map(x=>`<li><span>${esc(x.n)}</span><span>${esc(x.q)}</span></li>`).join('')||'<li>Няма въведени продукти.</li>'}</ul>
+  <button class="btn pri wide" data-copyr="${esc(id)}">Копирай продуктите</button><p class="ok" id="cpr"></p>
+  ${r.notes?`<h3 class="sh">Бележки</h3><p style="white-space:pre-line;margin-top:4px">${esc(r.notes)}</p>`:''}
+  ${e?`<h3 class="sh">Колко дни трае</h3><div class="len"><button class="btn" data-len="${esc(e.id)}|-1" aria-label="Един ден по-малко"${(e.days||3)<=1?' disabled':''}>−</button><span><b>${e.days||3}</b> ${(e.days||3)===1?'ден':'дни'}<small>${fmt(parse(e.date))} – ${fmt(span(e)[1])}${(e.days||3)!==(r.days||3)?' · обикновено '+(r.days||3):''}</small></span><button class="btn" data-len="${esc(e.id)}|1" aria-label="Един ден повече"${(e.days||3)>=10?' disabled':''}>+</button></div><p class="note" style="margin:6px 0 0">Променя само това готвене – следващите ястия се изместват. Рецептата остава същата.</p>`:''}${e&&e.fixed?'<p class="note" style="margin-top:20px">Закрепено в менюто – не се маха при изчистване и пренареждане.</p>':''}${e&&!e.fixed?`<h3 class="sh">В менюто</h3><div class="g2b"><button class="btn" data-pick="${e.type}|${e.date}">Смени ръчно</button><button class="btn warn" data-rm="${esc(e.id)}">Дай пак</button></div>`:''}
+  <button class="lnk" data-edit="${esc(id)}">Редактирай рецептата</button>`)}
+function openPick(type,date){const d=parse(date),cur=S.plan.find(e=>e.type===type&&e.date===date);
+  const rs=Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+  const oth=S.plan.filter(e=>e.type===type&&e.id!==cur?.id).sort(byDate),pv=oth.filter(e=>e.date<date).pop(),nx=oth.find(e=>e.date>date),nb=new Set([pv,nx].filter(Boolean).map(e=>groupOf(e.recipeId)));
+  sheet(`<h2>${TYPES[type]} от ${WDL[dow(d)].toLowerCase()}, ${fmt(d)}</h2><p class="note">Избери какво да се сготви този ден.</p><div class="pick">${rs.map(r=>{const wk=weekHas(type,groupOf(r.id),d,cur?.id),c=monthCount(r.id,d);return`<button class="${cur?.recipeId===r.id?'cur':''}" data-set="${type}|${date}|${esc(r.id)}"><span><b>${esc(r.name)}</b><br><small>${c}/${r.perMonth||1} в месеца · ${r.days||3} дни</small></span>${nb.has(groupOf(r.id))?'<small class="w">съседно ястие е от същия вид</small>':wk?'<small class="w">вече има тази седмица</small>':''}</button>`}).join('')}</div>
+  <div class="row" style="margin-top:14px">${cur&&!cur.fixed?`<button class="btn warn" data-del="${esc(cur.id)}">Премахни</button>`:''}<button class="btn" data-close>Отказ</button></div>`)}
+function openEdit(id){const r=id?rec(id):{type:'main',days:3,perMonth:1,ingredients:[]};
+  sheet(`<h2>${id?'Редакция':'Нова рецепта'}</h2><form id="rf"><label>Име<input id="f-name" required value="${esc(r.name||'')}"></label>
+  <div class="g2"><label>Вид<select id="f-type"><option value="soup"${r.type==='soup'?' selected':''}>Супа</option><option value="main"${r.type==='main'?' selected':''}>Основно</option></select></label><label>Дни<input id="f-days" type="number" min="1" max="7" value="${r.days||3}"></label><label>Пъти в месеца<input id="f-per" type="number" min="1" max="6" value="${r.perMonth||1}"></label></div>
+  <label>Група (по желание, напр. „леща“)<input id="f-group" value="${esc(r.group||'')}"></label>
+  <label>Продукти — по един на ред: продукт – количество<textarea id="f-ing">${esc((r.ingredients||[]).map(x=>x.n+(x.q?' – '+x.q:'')).join('\n'))}</textarea></label>
+  <label>Бележки<textarea id="f-notes" style="min-height:70px">${esc(r.notes||'')}</textarea></label>
+  <div class="row" style="margin-top:16px"><button class="btn pri" type="submit">Запази</button><button class="btn" type="button" data-close>Отказ</button>${id?`<button class="btn warn" type="button" data-rdel="${esc(id)}">Изтрий</button>`:''}</div><p class="note" id="ferr"></p></form>`);
+  document.getElementById('rf').addEventListener('submit',ev=>{ev.preventDefault();saveRecipe(id)})}
+
+/* ---------- writes ---------- */
+const slug=s=>s.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40)+'-'+Date.now().toString(36);
+async function w(fn){if(!S.db)return false;try{await fn();return true}catch(e){showToast('Промяната не беше запазена ('+(e?.code||'грешка')+').');return false}}
+function showToast(t){const el=document.getElementById('cpr')||document.getElementById('ferr');if(el)el.textContent=t;else{const v=document.getElementById('view');v.insertAdjacentHTML('afterbegin',`<p class="alert">${esc(t)}</p>`)}}
+async function saveRecipe(id){const g=k=>document.getElementById(k).value.trim();const name=g('f-name');if(!name)return;
+  const ingredients=g('f-ing').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s+[–—-]\s+|\s*\|\s*|\t/);return{n:p[0].trim(),q:(p.slice(1).join(' ')||'').trim()}});
+  const data={name,type:g('f-type'),days:Math.max(1,+g('f-days')||3),perMonth:Math.max(1,+g('f-per')||1),group:g('f-group'),notes:g('f-notes'),ingredients,servings:6};
+  const rid=id||slug(name);data.id=rid;if(await w(()=>S.db.collection('recipes').doc(rid).set(data)))closeSheet()}
+async function setEntry(type,date,recipeId){const r=rec(recipeId),id=type+'-'+date;
+  if(await w(()=>S.db.collection('plan').doc(id).set({id,type,date,recipeId,days:r?.days||3})))closeSheet()}
+async function delEntry(id){if(await w(()=>S.db.collection('plan').doc(id).delete()))closeSheet()}
+
+function chooseFor(type,cursor,days,avoid){
+  const rs=Object.values(S.recipes).filter(r=>r.type===type);if(!rs.length)return null;
+  const prev=[...S.plan].filter(e=>e.type===type&&e.date<ymd(cursor)).sort((a,b)=>a.date<b.date?1:-1)[0];
+  const end=add(cursor,(days||3)-1);
+  const score=r=>{const g=groupOf(r.id),cnt=monthCount(r.id,cursor);let s=Math.random();if(avoid&&r.id===avoid)s+=5000;
+    if(prev&&groupOf(prev.recipeId)===g)s+=1000;{const nx=S.plan.filter(e=>e.type===type&&e.date>ymd(cursor)).sort((x,y)=>x.date<y.date?-1:1)[0];if(nx&&groupOf(nx.recipeId)===g)s+=1000}
+    if(weekHas(type,g,cursor))s+=100;if(weekHas(type,g,end))s+=40;
+    if(cnt>=(r.perMonth||1))s+=10+cnt;return s};
+  return rs.map(r=>[score(r),r]).sort((a,b)=>a[0]-b[0])[0][1];
+}
+function fillType(type,c,last,avoid,made){const byD=(a,b)=>a.date<b.date?-1:1,n0=made.length;
+  const nx=S.plan.filter(x=>x.type===type&&parse(x.date)>last).sort(byD)[0];if(nx&&diff(last,parse(nx.date))<=10)last=add(parse(nx.date),-1);
+  while(c<=last){const e=eatenOn(type,c);if(e){c=add(span(e)[1],1);continue}
+    const r=chooseFor(type,c,undefined,made.length>n0?null:avoid);if(!r)break;let d=r.days||3;
+    const ns=S.plan.filter(x=>x.type===type&&x.date>ymd(c)).sort(byD)[0];if(ns){const room=diff(c,parse(ns.date));if(room<d)d=Math.max(1,room);else if(room-d===1)d=room}
+    const ent={id:type+'-'+ymd(c),type,date:ymd(c),recipeId:r.id,days:d};S.plan.push(ent);made.push(ent);c=add(c,d)}}
+async function autoFill(){const m=S.month,last=new Date(m.getFullYear(),m.getMonth()+1,0);const made=[];
+  for(const type of['soup','main'])fillType(type,new Date(Math.max(+m,+today())),last,null,made);
+  render();for(const e of made)await w(()=>S.db.collection('plan').doc(e.id).set(e))}
+async function removeAndReplan(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||S.busy)return;S.busy=true;
+  const s0=parse(e.date),last=new Date(s0.getFullYear(),s0.getMonth()+1,0),end=ymd(last);
+  const removed=S.plan.filter(x=>x.type===e.type&&x.date>=e.date&&x.date<=end&&(x.id===eid||!x.fixed));
+  S.plan=S.plan.filter(x=>!removed.includes(x));const made=[];let c=new Date(s0);
+  fillType(e.type,c,last,e.recipeId,made);
+  S.undo={name:rec(e.recipeId)?.name||'',removed,made};render();drawUndo();
+  for(const x of removed)await w(()=>S.db.collection('plan').doc(x.id).delete());
+  for(const x of made)await w(()=>S.db.collection('plan').doc(x.id).set(x));S.busy=false}
+async function undoRm(){const u=S.undo;if(!u||S.busy)return;S.busy=true;S.undo=null;drawUndo();
+  const rid=new Set(u.removed.map(x=>x.id)),mid=new Set(u.made.map(x=>x.id));S.plan=S.plan.filter(x=>!mid.has(x.id)).concat(u.removed.map(x=>({...x})));render();
+  try{for(const x of u.made)if(!rid.has(x.id))await w(()=>S.db.collection('plan').doc(x.id).delete());
+  for(const x of u.removed)await w(()=>S.db.collection('plan').doc(x.id).set({...x}))}finally{S.busy=false}}
+async function commitPlan(removed,made,msg){if(S.busy||(!removed.length&&!made.length))return;S.busy=true;
+  const rid=new Set(removed.map(x=>x.id)),mid=new Set(made.map(x=>x.id));S.plan=S.plan.filter(x=>!rid.has(x.id)).concat(made);
+  S.undo={msg,removed,made};render();drawUndo();
+  try{for(const x of removed)if(!mid.has(x.id))await w(()=>S.db.collection('plan').doc(x.id).delete());
+  for(const x of made)await w(()=>S.db.collection('plan').doc(x.id).set(x))}finally{S.busy=false}}
+function note(msg){const el=document.getElementById('undoRoot');clearTimeout(undoT);S.undo=null;el.innerHTML=`<div class="undo" role="status"><span>${esc(msg)}</span></div>`;undoT=setTimeout(()=>{el.innerHTML=''},3000)}
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+function changeLen(eid,delta){const e=S.plan.find(x=>x.id===eid);if(!e)return;const nd=Math.min(10,Math.max(1,(e.days||3)+delta)),dl=nd-(e.days||3);if(!dl)return;
+  const later=S.plan.filter(x=>x.type===e.type&&x.date>e.date&&!x.fixed).sort(byDate);
+  const made=[{...e,days:nd},...later.map(x=>{const d=ymd(add(parse(x.date),dl));return{...x,id:x.type+'-'+d,date:d}})];
+  commitPlan([e,...later],made,`${rec(e.recipeId)?.name||'Ястието'}: ${nd} ${nd===1?'ден':'дни'}`);openRecipe(e.recipeId,e.id)}
+function swapEntries(aId,bId){const A=S.plan.find(x=>x.id===aId),B=S.plan.find(x=>x.id===bId);if(!A||!B||A===B||A.type!==B.type)return;
+  if(A.fixed||B.fixed){note('Закрепените ястия не се местят');return}
+  const start=A.date<B.date?A.date:B.date,seq=S.plan.filter(x=>x.type===A.type&&x.date>=start).sort(byDate),ia=seq.indexOf(A),ib=seq.indexOf(B);[seq[ia],seq[ib]]=[seq[ib],seq[ia]];
+  const prev=S.plan.filter(x=>x.type===A.type&&x.date<start).sort(byDate).pop(),chain=(prev?[prev]:[]).concat(seq);
+  for(let i=1;i<chain.length;i++)if(groupOf(chain[i].recipeId)===groupOf(chain[i-1].recipeId)){note(`Не става: ${rec(chain[i-1].recipeId)?.name||''} и ${rec(chain[i].recipeId)?.name||''} ще са едно след друго`);return}
+  let c=parse(start);const removed=[],made=[];
+  for(const x of seq){if(x.fixed){const en=add(span(x)[1],1);if(en>c)c=en;continue}
+    const d=ymd(c);if(d!==x.date){removed.push(x);made.push({...x,id:x.type+'-'+d,date:d})}c=add(c,x.days||3)}
+  commitPlan(removed,made,`Разменени: ${rec(A.recipeId)?.name||''} ↔ ${rec(B.recipeId)?.name||''}`)}
+let undoT;function drawUndo(){const el=document.getElementById('undoRoot');clearTimeout(undoT);if(!S.undo){el.innerHTML='';return}
+  el.innerHTML=`<div class="undo" role="status"><span>${esc(S.undo.msg||('Махнато: '+S.undo.name+' · подредено наново'))}</span><button data-undo>Върни</button></div>`;undoT=setTimeout(()=>{S.undo=null;el.innerHTML=''},8000)}
+async function clearMonth(){const m=S.month;const ids=S.plan.filter(e=>{const d=parse(e.date);return !e.fixed&&d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear()}).map(e=>e.id);
+  for(const id of ids)await w(()=>S.db.collection('plan').doc(id).delete());closeSheet()}
+async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
+
+/* ---------- events ---------- */
+let DG=null;
+function dgClean(){if(!DG)return;clearTimeout(DG.timer);DG.ghost?.remove();document.querySelectorAll('.pill.dragging,.pill.drop-ok').forEach(x=>x.classList.remove('dragging','drop-ok'));document.body.classList.remove('dnd');DG=null}
+function dgTarget(x,y){const el=document.elementFromPoint(x,y)?.closest('.pill[data-eid]');document.querySelectorAll('.pill.drop-ok').forEach(p=>p.classList.remove('drop-ok'));
+  if(el&&el.dataset.type===DG.type&&el.dataset.eid!==DG.eid){document.querySelectorAll(`.pill[data-eid="${CSS.escape(el.dataset.eid)}"]`).forEach(p=>p.classList.add('drop-ok'));return el.dataset.eid}return null}
+function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  const g=document.createElement('div');g.className='drag-ghost';g.textContent=DG.label;document.body.appendChild(g);DG.ghost=g;document.body.classList.add('dnd');
+  document.querySelectorAll(`.pill[data-eid="${CSS.escape(DG.eid)}"]`).forEach(p=>p.classList.add('dragging'));dgMove(x,y)}
+function dgMove(x,y){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px';DG.target=dgTarget(x,y)}
+document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();
+  DG={eid:p.dataset.eid,type:p.dataset.type,label:(rec(S.plan.find(x=>x.id===p.dataset.eid)?.recipeId)?.name)||p.textContent,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',active:false};
+  if(DG.touch)DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),380)});
+document.addEventListener('pointermove',ev=>{if(!DG)return;const dist=Math.hypot(ev.clientX-DG.x,ev.clientY-DG.y);
+  if(!DG.active){if(DG.touch){if(dist>8)dgClean()}else if(dist>6)dgStart(ev.clientX,ev.clientY);return}ev.preventDefault();dgMove(ev.clientX,ev.clientY)});
+document.addEventListener('pointerup',()=>{if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target;S.jd=Date.now();dgClean();if(b)swapEntries(a,b)}else dgClean()});
+document.addEventListener('pointercancel',()=>{if(DG&&!DG.active)dgClean()});
+document.addEventListener('touchmove',ev=>{if(DG&&DG.active){ev.preventDefault();const t=ev.touches[0];if(t)dgMove(t.clientX,t.clientY)}},{passive:false});
+document.addEventListener('touchend',()=>{if(DG&&DG.active){const a=DG.eid,b=DG.target;S.jd=Date.now();dgClean();if(b)swapEntries(a,b)}});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest('.pill[data-eid]'))ev.preventDefault()});
+document.addEventListener('click',ev=>{if(Date.now()-(S.jd||0)<450){ev.stopPropagation();ev.preventDefault()}},true);
+document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-open],[data-close],[data-wsel],a');if(!t)return;const D=t.dataset;
+  if('close' in D&&(ev.target===t||t.tagName==='BUTTON')){closeSheet();return}
+  if(D.v){location.hash=D.v;return}
+  if(D.go){location.hash=D.go;return}
+  if(D.mm){S.month=new Date(S.month.getFullYear(),S.month.getMonth()+ +D.mm,1);const tm=today();S.week=monday(S.month.getMonth()===tm.getMonth()&&S.month.getFullYear()===tm.getFullYear()?tm:S.month);render();return}
+  if(D.wsel){S.week=parse(D.wsel);render();return}
+  if(D.ww!=null){S.week=D.ww==='0'?monday(today()):add(S.week,+D.ww);const mid=add(S.week,3);S.month=new Date(mid.getFullYear(),mid.getMonth(),1);render();return}
+  if(D.open!=null){const[id,eid]=D.open.split('|');openRecipe(id,eid);return}
+  if(D.rm){closeSheet();removeAndReplan(D.rm);return}
+  if(D.len){const[id,n]=D.len.split('|');changeLen(id,+n);return}
+  if(D.undo!=null){undoRm();return}
+  if(D.pick){const[type,date]=D.pick.split('|');openPick(type,date);return}
+  if(D.set){const[type,date,rid]=D.set.split('|');setEntry(type,date,rid);return}
+  if(D.del){delEntry(D.del);return}
+  if(D.edit!=null){openEdit(D.edit);return}
+  if(D.rdel){if(t.dataset.sure){await w(()=>S.db.collection('recipes').doc(D.rdel).delete());closeSheet()}else{t.dataset.sure=1;t.textContent='Сигурно? Натисни пак'}return}
+  if(D.copyr!=null){const r=rec(D.copyr);copy(shopText('Пазаруване: '+r.name,[r]),document.getElementById('cpr'));return}
+  if(D.copyweek!=null){const w0=S.week;const rs=S.plan.filter(e=>{const d=cookD(e);return d>=w0&&d<=add(w0,6)}).sort((a,b)=>a.date<b.date?-1:1).map(e=>rec(e.recipeId)).filter(Boolean);copy(shopText('Пазаруване '+fmt(w0)+' – '+fmt(add(w0,6)),rs),document.getElementById('cpw'));return}
+  if(D.auto!=null){if(!Object.keys(S.recipes).length)return;autoFill();return}
+  if(D.clear!=null){sheet(`<h2>Изчисти ${MON[S.month.getMonth()]}?</h2><p>Всички планирани ястия, които започват този месец, ще бъдат премахнати. Рецептите остават.</p><div class="row"><button class="btn warn" data-clearok>Изчисти</button><button class="btn" data-close>Отказ</button></div>`);return}
+  if(D.clearok!=null){clearMonth();return}
+  if(D.spin!=null){spin();return}
+  if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.shown||0)+ +n);return}
+  if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.shown||0)+v,v)}return}
+  if(D.yset){const v=parseFloat((document.getElementById('yin-'+D.yset).value||'').replace(',','.'));if(v>=0)yogSet(D.yset,v);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open][role=button]')){e.preventDefault();e.target.click()}});
+const route=()=>{const h=location.hash.slice(1);S.view=['menu','recepti','mlyako','iznenada'].includes(h)?h:'menu';render()};
+addEventListener('hashchange',route);route();
+
+/* ---------- data: Firebase Realtime Database ---------- */
+const FB='https://kakvo-da-yam-default-rtdb.europe-west1.firebasedatabase.app';
+const fbReq=(path,method,body)=>fetch(FB+'/'+path+'.json',{method,body:body===undefined?undefined:JSON.stringify(body)}).then(r=>{if(!r.ok)throw{code:r.status};return r.json()});
+function fbWatch(path,cb,err){let cache=null;const es=new EventSource(FB+'/'+path+'.json');
+  const clean=o=>{for(const k in o)if(o[k]===null)delete o[k];return o};
+  const apply=(p,data,patch)=>{const parts=p.split('/').filter(Boolean);
+    if(!parts.length){cache=patch?clean({...(cache||{}),...data}):data;return}
+    if(!cache||typeof cache!=='object')cache={};let o=cache;
+    for(const k of parts.slice(0,-1)){if(!o[k]||typeof o[k]!=='object')o[k]={};o=o[k]}
+    const last=parts[parts.length-1];
+    if(patch)o[last]=clean({...(o[last]&&typeof o[last]==='object'?o[last]:{}),...data});else if(data===null)delete o[last];else o[last]=data};
+  es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);apply(m.path,m.data,false);cb(cache)});
+  es.addEventListener('patch',ev=>{const m=JSON.parse(ev.data);apply(m.path,m.data,true);cb(cache)});
+  es.addEventListener('cancel',()=>err&&err({code:'denied'}));
+  es.onerror=()=>{if(es.readyState===2&&err)err({code:'offline'})};
+  return es}
+const fbDb={
+  collection:name=>({
+    doc:id=>({set:d=>fbReq(name+'/'+id,'PUT',d),update:d=>fbReq(name+'/'+id,'PATCH',d),delete:()=>fbReq(name+'/'+id,'DELETE')}),
+    onSnapshot:(cb,err)=>fbWatch(name,v=>cb({docs:Object.entries(v&&typeof v==='object'?v:{}).map(([id,x])=>({id,data:()=>x}))}),err)}),
+  doc:p=>({onSnapshot:(cb,err)=>fbWatch(p,v=>cb({exists:v!=null,data:()=>v}),err)})};
+(async()=>{
+  const timer=setTimeout(()=>{if(!S.loaded.r){S.err='Данните не се заредиха. Провери връзката и отвори страницата отново.';render()}},12000);
+  const fail=e=>{clearTimeout(timer);S.err='Грешка при зареждане ('+(e?.code||'')+').';render()};
+  try{const top=await fbReq('','GET');if(top===null){const seed=JSON.parse(document.getElementById('seed').textContent);await fbReq('','PATCH',seed)}}catch(e){fail(e);return}
+  const db=fbDb;S.db=db;
+  db.collection('recipes').onSnapshot(s=>{clearTimeout(timer);S.recipes={};s.docs.forEach(d=>{const x=d.data();if(x?.name)S.recipes[d.id]={...x,id:d.id}});S.loaded.r=true;S.err='';render()},fail);
+  db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date&&e.type);S.loaded.p=true;render()},fail);
+  db.doc('yogurt/stock').onSnapshot(s=>{S.yog=s.exists?{...s.data()}:{};render()},()=>{});
+})();
+}
+</script>
+
+<script type="application/json" id="seed">{"recipes":{"bob":{"days":4,"group":"боб","id":"bob","ingredients":[{"n":"Зрял боб","q":"500 г"},{"n":"Лук","q":"1 глава"},{"n":"Морков","q":"2 бр."},{"n":"Червена чушка","q":"1 бр."},{"n":"Домати (консерва)","q":"1 кутия"},{"n":"Джоджен, чубрица","q":"по вкус"},{"n":"Червен пипер","q":"1 ч.л."},{"n":"Олио","q":"4 с.л."}],"name":"Боб","notes":"","perMonth":1,"servings":6,"type":"soup"},"cherwena-leshta":{"days":3,"group":"леща","id":"cherwena-leshta","ingredients":[{"n":"Червена леща","q":"350 г"},{"n":"Морков","q":"2 бр."},{"n":"Лук","q":"1 глава"},{"n":"Картоф","q":"1 бр."},{"n":"Доматено пюре","q":"2 с.л."},{"n":"Кимион, куркума","q":"по 1 ч.л."},{"n":"Лимон","q":"½ бр."},{"n":"Олио","q":"3 с.л."}],"name":"Червена леща","notes":"","perMonth":1,"servings":6,"type":"soup"},"grah":{"days":3,"group":"грах","id":"grah","ingredients":[{"n":"Грах (замразен)","q":"800 г"},{"n":"Картофи","q":"2 бр."},{"n":"Морков","q":"1 бр."},{"n":"Лук","q":"1 глава"},{"n":"Домати (консерва)","q":"1 кутия"},{"n":"Копър","q":"1 връзка"},{"n":"Олио","q":"3 с.л."}],"name":"Грах","notes":"","perMonth":1,"servings":6,"type":"soup"},"gyuvech":{"days":4,"group":"","id":"gyuvech","ingredients":[{"n":"Картофи","q":"4 бр."},{"n":"Патладжан","q":"1 бр."},{"n":"Тиквички","q":"2 бр."},{"n":"Чушки","q":"3 бр."},{"n":"Бамя или зелен фасул","q":"300 г"},{"n":"Домати","q":"4 бр."},{"n":"Лук","q":"1 глава"},{"n":"Олио","q":"5 с.л."}],"name":"Гювеч със зеленчуци","notes":"","perMonth":1,"servings":6,"type":"main"},"imperatorski-oriz":{"days":3,"group":"ориз","id":"imperatorski-oriz","ingredients":[{"n":"Ориз","q":"500 г"},{"n":"Яйца","q":"4 бр."},{"n":"Грах (замразен)","q":"300 г"},{"n":"Царевица (консерва)","q":"1 кутия"},{"n":"Морков","q":"2 бр."},{"n":"Червена чушка","q":"1 бр."},{"n":"Лук","q":"1 глава"},{"n":"Соев сос","q":"4 с.л."},{"n":"Олио","q":"4 с.л."}],"name":"Императорски ориз","notes":"","perMonth":1,"servings":6,"type":"main"},"kafyava-leshta":{"days":3,"group":"леща","id":"kafyava-leshta","ingredients":[{"n":"Леща","q":"1 пакет"},{"n":"Морков","q":"2 бр."},{"n":"Червена чушка","q":"1 бр."},{"n":"Лук","q":"1 глава"},{"n":"Чесън","q":"1 глава"}],"name":"Кафява леща","notes":"","perMonth":1,"servings":6,"type":"soup"},"kesadiya":{"days":3,"group":"тортила","id":"kesadiya","ingredients":[{"n":"Тортили","q":"12 бр."},{"n":"Червен боб (консерва)","q":"2 кутии"},{"n":"Царевица (консерва)","q":"1 кутия"},{"n":"Червени чушки","q":"2 бр."},{"n":"Кашкавал","q":"300 г"},{"n":"Кисело мляко (за сос)","q":"400 г"},{"n":"Кимион, пушен червен пипер","q":"по 1 ч.л."}],"name":"Кесадия с боб и царевица","notes":"","perMonth":1,"servings":6,"type":"main"},"krem-supa":{"days":3,"group":"крем","id":"krem-supa","ingredients":[{"n":"Тиква или броколи или тиквички","q":"1 кг"},{"n":"Картофи","q":"2 бр."},{"n":"Лук","q":"1 глава"},{"n":"Морков","q":"1 бр."},{"n":"Готварска сметана","q":"200 мл"},{"n":"Индийско орехче, черен пипер","q":"по вкус"}],"name":"Крем супа","notes":"","perMonth":2,"servings":6,"type":"soup"},"mung":{"days":3,"group":"боб","id":"mung","ingredients":[{"n":"Боб мунг","q":"350 г"},{"n":"Лук","q":"1 глава"},{"n":"Морков","q":"2 бр."},{"n":"Чесън","q":"3 скилидки"},{"n":"Джинджифил","q":"1 см"},{"n":"Доматено пюре","q":"2 с.л."},{"n":"Кимион, кориандър","q":"по 1 ч.л."},{"n":"Олио","q":"3 с.л."}],"name":"Боб мунг","notes":"","perMonth":1,"servings":6,"type":"soup"},"ogreten-zelenchutsi":{"days":3,"group":"","id":"ogreten-zelenchutsi","ingredients":[{"n":"Картофи","q":"1 кг"},{"n":"Тиквички","q":"2 бр."},{"n":"Броколи или карфиол","q":"1 глава"},{"n":"Яйца","q":"3 бр."},{"n":"Прясно мляко","q":"400 мл"},{"n":"Кашкавал","q":"250 г"},{"n":"Масло","q":"30 г"}],"name":"Огретен със зеленчуци","notes":"","perMonth":1,"servings":6,"type":"main"},"pasta-gubi-brokoli":{"days":3,"group":"паста","id":"pasta-gubi-brokoli","ingredients":[{"n":"Паста (пене)","q":"500 г"},{"n":"Гъби","q":"500 г"},{"n":"Броколи","q":"1 глава"},{"n":"Готварска сметана","q":"400 мл"},{"n":"Пармезан или кашкавал","q":"150 г"},{"n":"Чесън","q":"3 скилидки"},{"n":"Зехтин","q":"3 с.л."}],"name":"Паста с гъби и броколи","notes":"","perMonth":1,"servings":6,"type":"main"},"rap-humus":{"days":3,"group":"тортила","id":"rap-humus","ingredients":[{"n":"Тортили","q":"12 бр."},{"n":"Нахут (консерва)","q":"2 кутии"},{"n":"Тахан","q":"3 с.л."},{"n":"Лимон","q":"1 бр."},{"n":"Краставици","q":"2 бр."},{"n":"Домати","q":"4 бр."},{"n":"Айсберг","q":"1 глава"},{"n":"Сирене","q":"200 г"}],"name":"Рап с хумус и зеленчуци","notes":"","perMonth":1,"servings":6,"type":"main"},"rizoto-tikvichki":{"days":3,"group":"ориз","id":"rizoto-tikvichki","ingredients":[{"n":"Ориз (арборио)","q":"500 г"},{"n":"Тиквички","q":"3 бр."},{"n":"Лук","q":"1 глава"},{"n":"Зеленчуков бульон","q":"1,5 л"},{"n":"Пармезан","q":"100 г"},{"n":"Масло","q":"40 г"}],"name":"Ризото с тиквички","notes":"","perMonth":1,"servings":6,"type":"main"},"shakshuka":{"days":3,"group":"","id":"shakshuka","ingredients":[{"n":"Нахут (буркан)","q":"2 бр."},{"n":"Червени чушки","q":"3 бр."},{"n":"Зелени чушки","q":"3 бр."},{"n":"Доматен сос","q":"2 бр."},{"n":"Лук","q":"1 глава"},{"n":"Чесън","q":"1 глава"}],"name":"Шакшука","notes":"","perMonth":1,"servings":6,"type":"main"},"spanak-oriz":{"days":3,"group":"ориз","id":"spanak-oriz","ingredients":[{"n":"Спанак","q":"1 кг"},{"n":"Ориз","q":"250 г"},{"n":"Лук","q":"1 глава"},{"n":"Доматено пюре","q":"1 с.л."},{"n":"Лимон","q":"½ бр."},{"n":"Кисело мляко","q":"400 г"},{"n":"Олио","q":"4 с.л."}],"name":"Спанак с ориз","notes":"","perMonth":1,"servings":6,"type":"main"},"star-fray":{"days":3,"group":"нудли","id":"star-fray","ingredients":[{"n":"Нудли","q":"500 г"},{"n":"Броколи","q":"1 глава"},{"n":"Червена чушка","q":"1 бр."},{"n":"Жълта чушка","q":"1 бр."},{"n":"Морков","q":"2 бр."},{"n":"Гъби","q":"300 г"},{"n":"Тиквичка","q":"1 бр."},{"n":"Чесън","q":"3 скилидки"},{"n":"Джинджифил","q":"2 см"},{"n":"Соев сос","q":"5 с.л."},{"n":"Олио","q":"3 с.л."}],"name":"Стър фрай","notes":"","perMonth":1,"servings":6,"type":"main"}},"plan":{"main-2026-12-10":{"date":"2026-12-10","days":4,"fixed":true,"id":"main-2026-12-10","recipeId":"shakshuka","type":"main"},"main-2027-01-02":{"date":"2027-01-02","days":3,"id":"main-2027-01-02","recipeId":"star-fray","type":"main"},"main-2027-01-05":{"date":"2027-01-05","days":3,"id":"main-2027-01-05","recipeId":"kesadiya","type":"main"},"main-2027-01-08":{"date":"2027-01-08","days":3,"id":"main-2027-01-08","recipeId":"pasta-gubi-brokoli","type":"main"},"main-2027-01-11":{"date":"2027-01-11","days":3,"id":"main-2027-01-11","recipeId":"rizoto-tikvichki","type":"main"},"main-2027-01-14":{"date":"2027-01-14","days":3,"id":"main-2027-01-14","recipeId":"shakshuka","type":"main"},"main-2027-01-17":{"date":"2027-01-17","days":4,"id":"main-2027-01-17","recipeId":"gyuvech","type":"main"},"main-2027-01-21":{"date":"2027-01-21","days":3,"id":"main-2027-01-21","recipeId":"ogreten-zelenchutsi","type":"main"},"main-2027-01-24":{"date":"2027-01-24","days":3,"id":"main-2027-01-24","recipeId":"rap-humus","type":"main"},"main-2027-01-27":{"date":"2027-01-27","days":3,"id":"main-2027-01-27","recipeId":"spanak-oriz","type":"main"},"main-2027-01-30":{"date":"2027-01-30","days":3,"id":"main-2027-01-30","recipeId":"ogreten-zelenchutsi","type":"main"},"main-2027-02-02":{"date":"2027-02-02","days":3,"id":"main-2027-02-02","recipeId":"shakshuka","type":"main"},"main-2027-02-05":{"date":"2027-02-05","days":3,"id":"main-2027-02-05","recipeId":"pasta-gubi-brokoli","type":"main"},"main-2027-02-08":{"date":"2027-02-08","days":3,"id":"main-2027-02-08","recipeId":"spanak-oriz","type":"main"},"main-2027-02-11":{"date":"2027-02-11","days":3,"id":"main-2027-02-11","recipeId":"ogreten-zelenchutsi","type":"main"},"main-2027-02-14":{"date":"2027-02-14","days":3,"id":"main-2027-02-14","recipeId":"kesadiya","type":"main"},"main-2027-02-17":{"date":"2027-02-17","days":3,"id":"main-2027-02-17","recipeId":"imperatorski-oriz","type":"main"},"main-2027-02-20":{"date":"2027-02-20","days":4,"id":"main-2027-02-20","recipeId":"gyuvech","type":"main"},"main-2027-02-24":{"date":"2027-02-24","days":3,"id":"main-2027-02-24","recipeId":"rizoto-tikvichki","type":"main"},"main-2027-02-27":{"date":"2027-02-27","days":3,"id":"main-2027-02-27","recipeId":"rap-humus","type":"main"},"soup-2026-12-10":{"date":"2026-12-10","days":5,"fixed":true,"id":"soup-2026-12-10","recipeId":"kafyava-leshta","type":"soup"},"soup-2027-01-01":{"date":"2027-01-01","days":2,"id":"soup-2027-01-01","recipeId":"cherwena-leshta","type":"soup"},"soup-2027-01-03":{"date":"2027-01-03","days":3,"id":"soup-2027-01-03","recipeId":"krem-supa","type":"soup"},"soup-2027-01-06":{"date":"2027-01-06","days":3,"id":"soup-2027-01-06","recipeId":"grah","type":"soup"},"soup-2027-01-09":{"date":"2027-01-09","days":3,"id":"soup-2027-01-09","recipeId":"kafyava-leshta","type":"soup"},"soup-2027-01-12":{"date":"2027-01-12","days":4,"id":"soup-2027-01-12","recipeId":"bob","type":"soup"},"soup-2027-01-16":{"date":"2027-01-16","days":3,"id":"soup-2027-01-16","recipeId":"krem-supa","type":"soup"},"soup-2027-01-19":{"date":"2027-01-19","days":3,"id":"soup-2027-01-19","recipeId":"mung","type":"soup"},"soup-2027-01-22":{"date":"2027-01-22","days":3,"id":"soup-2027-01-22","recipeId":"cherwena-leshta","type":"soup"},"soup-2027-01-25":{"date":"2027-01-25","days":3,"id":"soup-2027-01-25","recipeId":"grah","type":"soup"},"soup-2027-01-28":{"date":"2027-01-28","days":3,"id":"soup-2027-01-28","recipeId":"kafyava-leshta","type":"soup"},"soup-2027-01-31":{"date":"2027-01-31","days":4,"id":"soup-2027-01-31","recipeId":"bob","type":"soup"},"soup-2027-02-04":{"date":"2027-02-04","days":3,"id":"soup-2027-02-04","recipeId":"grah","type":"soup"},"soup-2027-02-07":{"date":"2027-02-07","days":3,"id":"soup-2027-02-07","recipeId":"krem-supa","type":"soup"},"soup-2027-02-10":{"date":"2027-02-10","days":4,"id":"soup-2027-02-10","recipeId":"bob","type":"soup"},"soup-2027-02-14":{"date":"2027-02-14","days":3,"id":"soup-2027-02-14","recipeId":"cherwena-leshta","type":"soup"},"soup-2027-02-17":{"date":"2027-02-17","days":3,"id":"soup-2027-02-17","recipeId":"krem-supa","type":"soup"},"soup-2027-02-20":{"date":"2027-02-20","days":3,"id":"soup-2027-02-20","recipeId":"mung","type":"soup"},"soup-2027-02-23":{"date":"2027-02-23","days":3,"id":"soup-2027-02-23","recipeId":"kafyava-leshta","type":"soup"},"soup-2027-02-26":{"date":"2027-02-26","days":3,"id":"soup-2027-02-26","recipeId":"grah","type":"soup"}},"yogurt":{"stock":{"dad":{"at":"2026-12-10","n":3},"kid":{"at":"2026-12-10","bought":1.5,"n":3.5},"mom":{"at":"2026-12-15","bought":0,"n":1}}}}</script>
+</body>
+</html>
