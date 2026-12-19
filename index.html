@@ -319,6 +319,7 @@ input::placeholder,textarea::placeholder{color:#b8b0a6}
 .pill.start{border-left:3px solid #ddd3c8}
 .pill.cont{border-left:0}
 .pill.now{box-shadow:none;border-left:3px solid #8f8378}
+.empty.drop-ok{border:1.5px solid #c9876b;background:#fbf1ec}
 .empty.past{border-color:transparent;background:none;color:#e2dbd2}
 .empty{border-color:#efebe5;color:#d4ccc2}
 .ag{grid-template-columns:auto minmax(0,1fr)}
@@ -585,13 +586,14 @@ async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ym
 /* ---------- events ---------- */
 let DG=null;
 function dgClean(){if(!DG)return;clearTimeout(DG.timer);DG.ghost?.remove();document.querySelectorAll('.pill.dragging,.pill.drop-ok').forEach(x=>x.classList.remove('dragging','drop-ok'));document.body.classList.remove('dnd');DG=null}
-function dgTarget(x,y){const el=document.elementFromPoint(x,y)?.closest('.pill[data-eid]');document.querySelectorAll('.pill.drop-ok').forEach(p=>p.classList.remove('drop-ok'));
-  if(el&&el.dataset.type===DG.type&&el.dataset.eid!==DG.eid){document.querySelectorAll(`.pill[data-eid="${CSS.escape(el.dataset.eid)}"]`).forEach(p=>p.classList.add('drop-ok'));return el.dataset.eid}return null}
+function dgTarget(x,y){const el=document.elementFromPoint(x,y)?.closest('.pill[data-eid],.empty[data-pick]');document.querySelectorAll('.drop-ok').forEach(p=>p.classList.remove('drop-ok'));if(!el)return null;
+  if(el.dataset.eid){if(el.dataset.type!==DG.type||el.dataset.eid===DG.eid)return null;document.querySelectorAll(`.pill[data-eid="${CSS.escape(el.dataset.eid)}"]`).forEach(p=>p.classList.add('drop-ok'));return{swap:el.dataset.eid}}
+  const[type,date]=el.dataset.pick.split('|');if(type!==DG.type)return null;el.classList.add('drop-ok');return{move:date}}
 function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}if(DG.noDrag)return;
   const g=document.createElement('div');g.className='drag-ghost';g.textContent=DG.label;document.body.appendChild(g);DG.ghost=g;document.body.classList.add('dnd');
   document.querySelectorAll(`.pill[data-eid="${CSS.escape(DG.eid)}"]`).forEach(p=>p.classList.add('dragging'));dgMove(x,y)}
 function dgMove(x,y){if(Math.hypot(x-DG.x,y-DG.y)>10)DG.moved=true;if(DG.ghost){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px'}DG.target=DG.noDrag?null:dgTarget(x,y)}
-function dgEnd(){if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target,menu=!DG.moved;S.jd=Date.now();dgClean();if(b)swapEntries(a,b);else if(menu)openMealMenu(a)}else dgClean()}
+function dgEnd(){if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target,menu=!DG.moved;S.jd=Date.now();dgClean();if(b?.swap)swapEntries(a,b.swap);else if(b?.move)moveMeal(a,b.move);else if(menu)openMealMenu(a)}else dgClean()}
 function dgBegin(p,x,y,touch){if(S.busy)return;dgClean();const pe=S.plan.find(e=>e.id===p.dataset.eid);
   DG={eid:p.dataset.eid,type:p.dataset.type,label:rec(pe?.recipeId)?.name||p.textContent,x,y,touch,active:false,moved:false,noDrag:false};
   DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),400)}
@@ -603,7 +605,7 @@ document.addEventListener('pointermove',ev=>{if(!DG||DG.touch||ev.pointerType===
   if(!DG.active){if(DG.touch){if(dist>8)dgClean()}else if(dist>6){if(DG.noDrag)dgClean();else{clearTimeout(DG.timer);dgStart(ev.clientX,ev.clientY);DG.moved=true}}return}ev.preventDefault();dgMove(ev.clientX,ev.clientY)});
 document.addEventListener('pointerup',ev=>{if(DG&&!DG.touch&&ev.pointerType!=='touch')dgEnd()});
 document.addEventListener('pointercancel',ev=>{if(DG&&!DG.touch&&!DG.active)dgClean()});
-document.addEventListener('touchmove',ev=>{if(!DG||!DG.touch)return;const t=ev.touches[0];if(!t)return;if(!DG.active){if(Math.hypot(t.clientX-DG.x,t.clientY-DG.y)>8)dgClean();return}ev.preventDefault();dgMove(t.clientX,t.clientY)},{passive:false});
+document.addEventListener('touchmove',ev=>{if(!DG||!DG.touch)return;const t=ev.touches[0];if(!t)return;if(!DG.active){if(Math.hypot(t.clientX-DG.x,t.clientY-DG.y)>14)dgClean();return}ev.preventDefault();dgMove(t.clientX,t.clientY)},{passive:false});
 document.addEventListener('touchend',()=>{if(DG&&DG.touch)dgEnd()});
 document.addEventListener('touchcancel',()=>{if(DG&&DG.touch&&!DG.active)dgClean()});
 function openMealMenu(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const r=rec(e.recipeId),t=ymd(today()),past=e.date<t,end=ymd(span(e)[1]);
@@ -614,6 +616,15 @@ function openMealMenu(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const
   <div class="row" style="margin-top:18px"><button class="btn pri" data-mmsave="${esc(e.id)}">Запази</button>${r?`<button class="btn" data-open="${esc(e.recipeId)}|${esc(e.id)}">Рецептата</button>`:''}</div>
   ${!e.fixed?`<button class="lnk" style="color:#b9826c" data-mmdel="${esc(e.id)}">Изтрий от менюто</button>`:''}`);mmInfo()}
 function mmInfo(){const s=document.getElementById('mm-s'),e=document.getElementById('mm-e'),o=document.getElementById('mm-info');if(!s||!e||!o)return;const n=s.value&&e.value?diff(parse(s.value),parse(e.value))+1:0;o.textContent=n>0?n+' '+(n===1?'ден':'дни')+' · следващите ястия се изместват':'Краят трябва да е след началото'}
+function moveMeal(eid,D){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||D===e.date)return;const days=e.days||3,Ev=ymd(add(parse(D),days-1));
+  const others=S.plan.filter(x=>x.type===e.type&&x!==e);
+  const prev=others.filter(x=>x.date<D&&ymd(span(x)[1])>=D).pop();
+  if(prev&&(prev.fixed||diff(parse(prev.date),parse(D))<1)){note('Застъпва се с '+(rec(prev.recipeId)?.name||'друго ястие'));return}
+  const next=others.filter(x=>x.date>=D).sort(byDate)[0],push=next&&next.date<=Ev?diff(parse(next.date),parse(Ev))+1:0;
+  if(push&&others.some(x=>x.fixed&&x.date>=D)){note('Застъпва се със закрепено ястие');return}
+  const later=push?others.filter(x=>x.date>=D&&!x.fixed).sort(byDate):[];
+  const made=[...(prev?[{...prev,days:diff(parse(prev.date),parse(D))}]:[]),{...e,id:e.type+'-'+D,date:D},...later.map(x=>{const nd=ymd(add(parse(x.date),push));return{...x,id:x.type+'-'+nd,date:nd}})];
+  commitPlan([...(prev?[prev]:[]),e,...later],made,`${rec(e.recipeId)?.name||'Ястието'} → ${fmtD(parse(D))}`)}
 function saveRange(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const Sv=document.getElementById('mm-s').value,Ev=document.getElementById('mm-e').value,t=ymd(today());
   if(!Sv||!Ev||Ev<Sv){note('Провери датите');return}
   const days=diff(parse(Sv),parse(Ev))+1,dl=diff(span(e)[1],parse(Ev));
