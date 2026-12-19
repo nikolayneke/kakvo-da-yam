@@ -471,8 +471,11 @@ function render(){S.cook=computeCook();
 
 /* ---------- sheets ---------- */
 const sheetRoot=document.getElementById('sheetRoot');
-const closeSheet=()=>{sheetRoot.innerHTML=''};
-function sheet(html){sheetRoot.innerHTML=`<div class="scrim" data-close><div class="sheet" role="dialog">${html}</div></div>`}
+// The phone's Back button closes an open window instead of leaving the page
+let sheetPushed=false,skipPop=false;
+const closeSheet=()=>{sheetRoot.innerHTML='';if(sheetPushed){sheetPushed=false;skipPop=true;history.back()}};
+function sheet(html){sheetRoot.innerHTML=`<div class="scrim" data-close><div class="sheet" role="dialog">${html}</div></div>`;if(!sheetPushed){try{history.pushState({sheet:1},'');sheetPushed=true}catch(e){}}}
+addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(sheetPushed){sheetPushed=false;sheetRoot.innerHTML=''}});
 const SKIP=/риган|мащерка|чили|сумак|босилек|канела|олио|зехтин|сол\b|^сол|пипер(?!к)|кимион|куркума|чубрица|дафинов|джоджен|кориандър|орехче|подправ/i;
 function shopText(title,rs){const m=new Map();rs.forEach(r=>(r.ingredients||[]).forEach(x=>{const n=(x.n||'').trim();if(!n||SKIP.test(n)||/по вкус/i.test(x.q||''))return;x={n,q:/мл/i.test(x.q||'')?'':x.q};const k=n.toLowerCase();if(!m.has(k))m.set(k,{n,q:[]});if(x.q)m.get(k).q.push(x.q.trim())}));return [...m.values()].map(v=>v.n+(v.q.length?' – '+v.q.join(' + '):'')).join('\n')}
 async function copy(text,el){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(_){}}
