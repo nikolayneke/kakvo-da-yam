@@ -325,6 +325,13 @@ input::placeholder,textarea::placeholder{color:#b8b0a6}
 .ag{grid-template-columns:auto minmax(0,1fr)}
 .agd{min-width:3.2em}
 .agd span{white-space:nowrap}
+.hist{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;background:#fff;border:1px solid #e7e1d9;border-radius:999px;box-shadow:0 4px 16px rgba(60,55,50,.10);z-index:8;padding:4px}
+.hist button{display:flex;align-items:center;gap:6px;border:0;background:none;color:#55504a;font:500 15px Manrope,system-ui,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;min-height:44px}
+.hist button:disabled{color:#cfc8bf;cursor:default}
+.hist button:not(:disabled):active{background:#f3eee8}
+.hsep{width:1px;height:22px;background:#ece6df}
+.undo{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+main{padding-bottom:90px}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -340,7 +347,7 @@ input::placeholder,textarea::placeholder{color:#b8b0a6}
   <div id="yalert"></div>
   <div id="view"><p class="status">Зареждане на менюто…</p></div>
 </main>
-<div id="sheetRoot"></div><div id="undoRoot"></div>
+<div id="sheetRoot"></div><div id="undoRoot"></div><div id="histRoot"></div>
 
 <script>
 {
@@ -514,9 +521,9 @@ async function saveRecipe(id){const g=k=>document.getElementById(k).value.trim()
   const ingredients=g('f-ing').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s+[–—-]\s+|\s*\|\s*|\t/);return{n:p[0].trim(),q:(p.slice(1).join(' ')||'').trim()}});
   const data={name,type:g('f-type'),days:Math.max(1,+g('f-days')||3),perMonth:Math.max(1,+g('f-per')||1),group:g('f-group'),notes:g('f-notes'),ingredients,servings:Math.max(1,+g('f-days')||3)*2};
   const rid=id||slug(name);data.id=rid;if(await w(()=>S.db.collection('recipes').doc(rid).set(data)))closeSheet()}
-async function setEntry(type,date,recipeId){const r=rec(recipeId),id=type+'-'+date;
-  if(await w(()=>S.db.collection('plan').doc(id).set({id,type,date,recipeId,days:r?.days||3})))closeSheet()}
-async function delEntry(id){if(await w(()=>S.db.collection('plan').doc(id).delete()))closeSheet()}
+async function setEntry(type,date,recipeId){const r=rec(recipeId),id=type+'-'+date,old=S.plan.find(x=>x.id===id);closeSheet();
+  commitPlan(old?[old]:[],[{...(old||{}),id,type,date,recipeId,days:old?.days||r?.days||3}],`${r?.name||'Ястие'} · ${fmtD(parse(date))}`)}
+async function delEntry(id){const e=S.plan.find(x=>x.id===id);closeSheet();if(e)commitPlan([e],[],'Махнато: '+(rec(e.recipeId)?.name||''))}
 
 function chooseFor(type,cursor,days,avoid){
   const rs=Object.values(S.recipes).filter(r=>r.type===type);if(!rs.length)return null;
@@ -536,23 +543,27 @@ function fillType(type,c,last,avoid,made){const byD=(a,b)=>a.date<b.date?-1:1,n0
     const ent={id:type+'-'+ymd(c),type,date:ymd(c),recipeId:r.id,days:d};S.plan.push(ent);made.push(ent);c=add(c,d)}}
 async function autoFill(){const m=S.month,last=new Date(m.getFullYear(),m.getMonth()+1,0);const made=[];
   for(const type of['soup','main'])fillType(type,new Date(Math.max(+m,+today())),last,null,made);
-  render();if(made.length)await w(()=>S.db.patch('plan',planPatch([],made)))}
+  S.plan=S.plan.filter(x=>!made.includes(x));if(made.length)commitPlan([],made,'Разпределено: '+made.length+' ястия');else note('Няма празни дни за разпределяне')}
 async function removeAndReplan(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||S.busy||parse(e.date)<today())return;S.busy=true;
   const s0=parse(e.date),last=new Date(s0.getFullYear(),s0.getMonth()+1,0),end=ymd(last);
   const removed=S.plan.filter(x=>x.type===e.type&&x.date>=e.date&&x.date<=end&&(x.id===eid||!x.fixed));
-  S.plan=S.plan.filter(x=>!removed.includes(x));const made=[];let c=new Date(s0);
-  fillType(e.type,c,last,e.recipeId,made);
-  S.undo={name:rec(e.recipeId)?.name||'',removed,made};render();drawUndo();
+  const keep=S.plan;S.plan=S.plan.filter(x=>!removed.includes(x));const made=[];let c=new Date(s0);
+  fillType(e.type,c,last,e.recipeId,made);S.plan=keep;S.busy=false;
+  commitPlan(removed,made,'Дай пак: '+(rec(e.recipeId)?.name||'')+' · подредено наново')}
+// Undo / redo of menu changes
+S.hist=[];S.fut=[];
+async function applyPlan(removed,made){S.busy=true;const rid=new Set(removed.map(x=>x.id));S.plan=S.plan.filter(x=>!rid.has(x.id)).concat(made.map(x=>({...x})));render();
   try{await w(()=>S.db.patch('plan',planPatch(removed,made)))}finally{S.busy=false}}
-async function undoRm(){const u=S.undo;if(!u||S.busy)return;S.busy=true;S.undo=null;drawUndo();
-  const rid=new Set(u.removed.map(x=>x.id)),mid=new Set(u.made.map(x=>x.id));S.plan=S.plan.filter(x=>!mid.has(x.id)).concat(u.removed.map(x=>({...x})));render();
-  try{await w(()=>S.db.patch('plan',planPatch(u.made,u.removed.map(x=>({...x})))))}finally{S.busy=false}}
+async function undo(){if(S.busy||!S.hist.length)return;const h=S.hist.pop();S.fut.push(h);toast('Отменено: '+h.msg);drawHist();await applyPlan(h.made,h.removed)}
+async function redo(){if(S.busy||!S.fut.length)return;const h=S.fut.pop();S.hist.push(h);toast('Отново: '+h.msg);drawHist();await applyPlan(h.removed,h.made)}
+function drawHist(){const el=document.getElementById('histRoot');if(!el)return;const u=S.hist.length,r=S.fut.length;
+  el.innerHTML=`<div class="hist"><button data-hundo ${u?'':'disabled'} aria-label="Отмени" title="Отмени"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Назад</span></button><span class="hsep"></span><button data-hredo ${r?'':'disabled'} aria-label="Повтори" title="Повтори"><span>Напред</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></div>`}
 function planPatch(removed,made){const o={};removed.forEach(x=>o[x.id]=null);made.forEach(x=>o[x.id]=x);return o}
 async function commitPlan(removed,made,msg){if(S.busy||(!removed.length&&!made.length))return;S.busy=true;
   const rid=new Set(removed.map(x=>x.id)),mid=new Set(made.map(x=>x.id));S.plan=S.plan.filter(x=>!rid.has(x.id)).concat(made);
-  S.undo={msg,removed,made};render();drawUndo();
+  S.hist.push({msg,removed:removed.map(x=>({...x})),made:made.map(x=>({...x}))});if(S.hist.length>50)S.hist.shift();S.fut=[];toast(msg);drawHist();render();
   try{await w(()=>S.db.patch('plan',planPatch(removed,made)))}finally{S.busy=false}}
-function note(msg){const el=document.getElementById('undoRoot');clearTimeout(undoT);S.undo=null;el.innerHTML=`<div class="undo" role="status"><span>${esc(msg)}</span></div>`;undoT=setTimeout(()=>{el.innerHTML=''},3000)}
+function note(msg){toast(msg)}
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
 function changeLen(eid,delta){const e=S.plan.find(x=>x.id===eid);if(!e)return;const nd=Math.min(10,Math.max(1,(e.days||3)+delta)),dl=nd-(e.days||3);if(!dl)return;
   const later=S.plan.filter(x=>x.type===e.type&&x.date>e.date&&!x.fixed).sort(byDate);
@@ -568,8 +579,8 @@ function swapEntries(aId,bId){const A=S.plan.find(x=>x.id===aId),B=S.plan.find(x
   for(const x of seq){if(x.fixed){const en=add(span(x)[1],1);if(en>c)c=en;continue}
     const d=ymd(c);if(d!==x.date){removed.push(x);made.push({...x,id:x.type+'-'+d,date:d})}c=add(c,x.days||3)}
   commitPlan(removed,made,`Разменени: ${rec(A.recipeId)?.name||''} ↔ ${rec(B.recipeId)?.name||''}`)}
-let undoT;function drawUndo(){const el=document.getElementById('undoRoot');clearTimeout(undoT);if(!S.undo){el.innerHTML='';return}
-  el.innerHTML=`<div class="undo" role="status"><span>${esc(S.undo.msg||('Махнато: '+S.undo.name+' · подредено наново'))}</span><button data-undo>Върни</button></div>`;undoT=setTimeout(()=>{S.undo=null;el.innerHTML=''},8000)}
+let undoT;function toast(msg){const el=document.getElementById('undoRoot');clearTimeout(undoT);el.innerHTML=`<div class="undo" role="status"><span>${esc(msg)}</span></div>`;undoT=setTimeout(()=>{el.innerHTML=''},3500)}
+function drawUndo(){}
 function clearTargets(){const t=ymd(today()),c=S.clr;return S.plan.filter(e=>!e.fixed&&e.date>=t&&e.date>=c.s&&(!c.e||e.date<=c.e))}
 function clearAfter(){const t=today(),cur=['soup','main'].map(k=>eatenOn(k,t)).filter(Boolean);return cur.length?add(new Date(Math.max(...cur.map(e=>+span(e)[1]))),1):t}
 function openClear(){S.clr={s:ymd(clearAfter()),e:''};drawClear()}
@@ -580,7 +591,7 @@ function drawClear(){const c=S.clr,n=clearTargets().length,t=ymd(today()),af=ymd
   <p style="margin:18px 0 0">${n?`Ще се махнат <b>${n}</b> ${n===1?'ястие':'ястия'}: от ${fmtD(parse(c.s))}${c.e?' до '+fmtD(parse(c.e)):' нататък'}.`:'Няма ястия в този период.'}</p>
   <div class="row" style="margin-top:16px"><button class="btn warn" data-clearok${n?'':' disabled'}>Изчисти</button><button class="btn" data-close>Отказ</button></div>`)}
 async function clearRange(){const ids=clearTargets().map(e=>e.id);closeSheet();
-  if(!ids.length)return;S.plan=S.plan.filter(e=>!ids.includes(e.id));render();const o={};ids.forEach(id=>o[id]=null);await w(()=>S.db.patch('plan',o))}
+  if(!ids.length)return;commitPlan(S.plan.filter(e=>ids.includes(e.id)),[],'Изчистени: '+ids.length+' ястия')}
 async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
 
 /* ---------- events ---------- */
@@ -648,7 +659,8 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.mmsave){saveRange(D.mmsave);return}
   if(D.mmdel){deleteMeal(D.mmdel);return}
   if(D.len){const[id,n]=D.len.split('|');changeLen(id,+n);return}
-  if(D.undo!=null){undoRm();return}
+  if(D.hundo!=null){undo();return}
+  if(D.hredo!=null){redo();return}
   if(D.pick){const[type,date]=D.pick.split('|');openPick(type,date);return}
   if(D.set){const[type,date,rid]=D.set.split('|');setEntry(type,date,rid);return}
   if(D.del){delEntry(D.del);return}
@@ -671,7 +683,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
 document.addEventListener('change',e=>{if(e.target.id==='mm-s'||e.target.id==='mm-e'){const st=document.getElementById('mm-s'),en=document.getElementById('mm-e');if(e.target.id==='mm-s'&&en.value<st.value)en.value=st.value;en.min=st.disabled?en.min:st.value;mmInfo();return}if(e.target.id==='add-d'&&e.target.value){S.addD=e.target.value<ymd(today())?ymd(today()):e.target.value;render();return}if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open][role=button]')){e.preventDefault();e.target.click()}});
 const route=()=>{const h=location.hash.slice(1);S.view=['menu','recepti','mlyako','iznenada'].includes(h)?h:'menu';render()};
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route();drawHist();
 
 /* ---------- data: Firebase Realtime Database ---------- */
 const FB='https://kakvo-da-yam-default-rtdb.europe-west1.firebasedatabase.app';
