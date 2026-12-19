@@ -54,8 +54,10 @@ button{font:inherit;color:inherit}
 .dn.past b{color:var(--mut);font-weight:400}
 .dn.cook b{background:var(--soup);color:#fff;font-weight:600}
 .dn.today b{box-shadow:0 0 0 2px var(--ink)}
-.yd{width:8px;height:8px;border-radius:50%;background:var(--yolk)}
-.yd.kid{background:var(--kid)}
+.yd{width:9px;height:9px;border-radius:50%;flex:none}
+.yd.mom{background:#8e5bd0}
+.yd.dad{background:#ffe101;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.yd.kid{background:#e5486b}
 .pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:32px}
 .pill.start{border-left:4px solid var(--soup);font-weight:600}
 .pill.cont{border-top-left-radius:0;border-bottom-left-radius:0}
@@ -271,17 +273,6 @@ body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
 .len span{flex:1;text-align:center;font-size:17px}
 .len b{font-size:26px;font-weight:600}
 .len small{display:block;font-size:14px;color:var(--mut)}
-.milkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;width:100%;border:1px solid #efe2bd;background:#fcf7e8;border-radius:14px;padding:12px 16px;margin:0 0 18px;text-align:left;cursor:pointer;font-size:15px;color:#45413c}
-.milkbar .ml{font-size:13px;color:var(--mut);width:100%}
-.milkbar .mi{display:inline-flex;align-items:center;gap:6px}
-.milkbar b{font-weight:600}
-.mlane{border:0;height:22px;align-self:center;border-radius:6px 0 0 6px;background:#f6ecca;color:#6b5a2a;font-size:12px;line-height:22px;padding:0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-width:0}
-.mcap{border:0;height:22px;align-self:center;border-radius:6px;background:#c9876b;color:#fff;font-size:12px;font-weight:600;line-height:22px;padding:0 4px;cursor:pointer;min-width:0;overflow:hidden}
-.mlane+.mcap{border-top-left-radius:0;border-bottom-left-radius:0}
-@media(max-width:700px){.mlane,.mcap{font-size:11px;padding:0 4px}}
-.mb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#f3e3b0;color:#5a4a1e;font-size:12px;font-weight:700;flex:none}
-.mb.due{background:#c9876b;color:#fff}
-@media(max-width:700px){.mb{width:18px;height:18px;font-size:11px}.milkbar{font-size:14px;gap:8px 14px}}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -336,19 +327,18 @@ function monthCount(id,ref){const y=ref.getFullYear(),mo=ref.getMonth();return S
 
 /* ---------- reminders ---------- */
 function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const left=Math.max(0,v.n);const daysTo1=Math.max(0,Math.floor(left/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(left/rate)-1))}})}
-function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length&&S.view!=='menu'?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
+function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
 
 /* ---------- views ---------- */
 function vMonth(){
   const m=S.month,first=monday(m),last=new Date(m.getFullYear(),m.getMonth()+1,0),t=today();
-  const ys=yState().filter(p=>!p.none),INI={mom:'М',dad:'Т',kid:'Д'},milkOn={};ys.forEach(p=>{const k=ymd(p.buy<t?t:p.buy);(milkOn[k]=milkOn[k]||[]).push(p)});
-  const groups=Object.keys(milkOn).sort().map(k=>({buy:parse(k),ps:milkOn[k]}));
+  const ys=yState().filter(p=>!p.none),buyOn={};ys.forEach(p=>{(buyOn[ymd(p.buy)]=buyOn[ymd(p.buy)]||[]).push(p)});
   const cooks=new Set(S.plan.map(e=>ymd(cookD(e))));
   let h=`<div class="bar"><div class="nav2 mnav"><button class="btn" data-mm="-1" aria-label="Предишен месец">‹</button><span class="ttl">${MON[m.getMonth()]} ${m.getFullYear()}</span><button class="btn" data-mm="1" aria-label="Следващ месец">›</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn pri" data-auto>Разпредели менюто</button><button class="btn ico" data-clear aria-label="Изчисти месеца" title="Изчисти месеца"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div></div>`;
   h+=`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
   for(let w=first;w<=last;w=add(w,7)){
     h+=`<div class="wk${+w===+S.week?' sel':''}">`;
-    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b></div>`}
+    for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${(buyOn[ymd(d)]||[]).map(p=>`<span class="yd ${p.k}" title="Купи кисело мляко: ${p.name}"></span>`).join('')}</div>`}
     ['soup','main'].forEach((type,ri)=>{
       let i=0;while(i<7){const d=add(w,i),e=eatenOn(type,d);
         if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
@@ -356,12 +346,9 @@ function vMonth(){
         const r=rec(e.recipeId),start=e.date===ymd(d),li=diff(w,span(e)[1]),nm=esc(r?.name||'—'),at=`data-open="${esc(e.recipeId)}|${esc(e.id)}" data-eid="${esc(e.id)}" data-type="${type}" title="${TYPES[type]}: ${esc(r?.name||'Изтрита рецепта')}"`,mk=`<span class="mk ${type}"></span>`;
         h+=`<button class="pill ${type}${start?' start':' cont'}" style="grid-row:${ri+2};grid-column:${i+1}/span ${j-i}" ${at}>${mk}${nm}</button>`;i=j}
     });
-    groups.forEach((g,gi)=>{const row=4+gi,names=g.ps.map(p=>p.name).join(', '),a=t<w?w:t,b=add(g.buy,-1)<add(w,6)?add(g.buy,-1):add(w,6);
-      if(a<=b)h+=`<button class="mlane" data-go="mlyako" style="grid-row:${row};grid-column:${diff(w,a)+1}/span ${diff(a,b)+1}" title="Кисело мляко: ${esc(names)} – стига до ${fmtD(add(g.buy,-1))}">мляко · ${esc(names)}</button>`;
-      if(g.buy>=w&&g.buy<=add(w,6))h+=`<button class="mcap" data-go="mlyako" style="grid-row:${row};grid-column:${diff(w,g.buy)+1}" title="Купи кисело мляко: ${esc(names)}" aria-label="Купи кисело мляко: ${esc(names)}">купи</button>`});
     h+='</div>';
   }
-  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Жълтата лента показва докога стига киселото мляко, а „купи“ – деня за купуване. Натисни дата, за да видиш седмицата отдолу.</p>`;
+  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Точка до датата = купи кисело мляко: <span class="yd mom" style="display:inline-block"></span> мама, <span class="yd dad" style="display:inline-block"></span> тати, <span class="yd kid" style="display:inline-block"></span> детето. Натисни дата, за да видиш седмицата отдолу.</p>`;
   return h;
 }
 function vWeek(){
