@@ -314,10 +314,11 @@ input::placeholder,textarea::placeholder{color:#b8b0a6}
 .addbox .qrow{margin:10px 0 4px}
 .addbox .btn.wide{margin-top:12px}
 /* calendar polish */
-.pill{background:#f6f1eb;border-color:#ece4da}
-.pill.start{border-left:3px solid #c9b8a6}
-.pill.cont{border-left-color:#ece4da}
-.pill.now{box-shadow:inset -4px 0 0 #8f8378}
+.pill{background:#f7f4f0;border:0;box-shadow:none}
+.wk.sel{background:#fffefd}
+.pill.start{border-left:3px solid #ddd3c8}
+.pill.cont{border-left:0}
+.pill.now{box-shadow:none;border-left:3px solid #8f8378}
 .empty.past{border-color:transparent;background:none;color:#e2dbd2}
 .empty{border-color:#efebe5;color:#d4ccc2}
 .ag{grid-template-columns:auto minmax(0,1fr)}
@@ -395,7 +396,7 @@ function vMonth(){
         if(!e){h+=`<button class="empty${d<t?' past':''}" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
         let j=i+1;while(j<7&&eatenOn(type,add(w,j))===e)j++;
         const r=rec(e.recipeId),start=e.date===ymd(d),li=diff(w,span(e)[1]),nm=esc(r?.name||'—'),at=`data-open="${esc(e.recipeId)}|${esc(e.id)}" data-eid="${esc(e.id)}" data-type="${type}" title="${TYPES[type]}: ${esc(r?.name||'Изтрита рецепта')}"`,mk=`<span class="mk ${type}"></span>`;
-        const now=e===eatenOn(type,t)&&li>=i&&li<j;
+        const now=e===eatenOn(type,t);
         h+=`<button class="pill ${type}${start?' start':' cont'}${now?' now':''}" style="grid-row:${ri+2};grid-column:${i+1}/span ${j-i}" ${at}>${start?mk+nm:''}</button>`;i=j}
     });
     h+='</div>';
