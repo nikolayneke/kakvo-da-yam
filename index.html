@@ -283,6 +283,7 @@ label .opt{font-weight:400;color:#a39c93}
 input:not([type=checkbox]):not([type=radio]),select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:16px Manrope,system-ui,sans-serif;color:#45413c;background:#fff;border:1px solid #e3ddd5;border-radius:12px}
 input:not([type=checkbox]):not([type=radio]),select{height:48px;padding:0 14px;line-height:48px}
 input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;min-width:0}
+input:disabled{background:#f7f4f0;color:#a39c93}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 select{-webkit-appearance:none;appearance:none;padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238f887f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 textarea{padding:12px 14px;line-height:1.55;resize:vertical}
@@ -574,19 +575,37 @@ let DG=null;
 function dgClean(){if(!DG)return;clearTimeout(DG.timer);DG.ghost?.remove();document.querySelectorAll('.pill.dragging,.pill.drop-ok').forEach(x=>x.classList.remove('dragging','drop-ok'));document.body.classList.remove('dnd');DG=null}
 function dgTarget(x,y){const el=document.elementFromPoint(x,y)?.closest('.pill[data-eid]');document.querySelectorAll('.pill.drop-ok').forEach(p=>p.classList.remove('drop-ok'));
   if(el&&el.dataset.type===DG.type&&el.dataset.eid!==DG.eid){document.querySelectorAll(`.pill[data-eid="${CSS.escape(el.dataset.eid)}"]`).forEach(p=>p.classList.add('drop-ok'));return el.dataset.eid}return null}
-function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}if(DG.noDrag)return;
   const g=document.createElement('div');g.className='drag-ghost';g.textContent=DG.label;document.body.appendChild(g);DG.ghost=g;document.body.classList.add('dnd');
   document.querySelectorAll(`.pill[data-eid="${CSS.escape(DG.eid)}"]`).forEach(p=>p.classList.add('dragging'));dgMove(x,y)}
-function dgMove(x,y){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px';DG.target=dgTarget(x,y)}
-document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();{const pe=S.plan.find(x=>x.id===p.dataset.eid);if(pe&&parse(pe.date)<today())return}
-  DG={eid:p.dataset.eid,type:p.dataset.type,label:(rec(S.plan.find(x=>x.id===p.dataset.eid)?.recipeId)?.name)||p.textContent,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',active:false};
-  if(DG.touch)DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),380)});
+function dgMove(x,y){if(Math.hypot(x-DG.x,y-DG.y)>10)DG.moved=true;if(DG.ghost){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px'}DG.target=DG.noDrag?null:dgTarget(x,y)}
+function dgEnd(){if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target,menu=!DG.moved;S.jd=Date.now();dgClean();if(b)swapEntries(a,b);else if(menu)openMealMenu(a)}else dgClean()}
+document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();const pe=S.plan.find(x=>x.id===p.dataset.eid);
+  DG={eid:p.dataset.eid,type:p.dataset.type,label:rec(pe?.recipeId)?.name||p.textContent,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',active:false,moved:false,noDrag:!!pe&&parse(pe.date)<today()};
+  DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),400)});
 document.addEventListener('pointermove',ev=>{if(!DG)return;const dist=Math.hypot(ev.clientX-DG.x,ev.clientY-DG.y);
-  if(!DG.active){if(DG.touch){if(dist>8)dgClean()}else if(dist>6)dgStart(ev.clientX,ev.clientY);return}ev.preventDefault();dgMove(ev.clientX,ev.clientY)});
-document.addEventListener('pointerup',()=>{if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target;S.jd=Date.now();dgClean();if(b)swapEntries(a,b)}else dgClean()});
+  if(!DG.active){if(DG.touch){if(dist>8)dgClean()}else if(dist>6){if(DG.noDrag)dgClean();else{clearTimeout(DG.timer);dgStart(ev.clientX,ev.clientY);DG.moved=true}}return}ev.preventDefault();dgMove(ev.clientX,ev.clientY)});
+document.addEventListener('pointerup',dgEnd);
 document.addEventListener('pointercancel',()=>{if(DG&&!DG.active)dgClean()});
 document.addEventListener('touchmove',ev=>{if(DG&&DG.active){ev.preventDefault();const t=ev.touches[0];if(t)dgMove(t.clientX,t.clientY)}},{passive:false});
-document.addEventListener('touchend',()=>{if(DG&&DG.active){const a=DG.eid,b=DG.target;S.jd=Date.now();dgClean();if(b)swapEntries(a,b)}});
+document.addEventListener('touchend',()=>{if(DG&&DG.active)dgEnd()});
+function openMealMenu(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const r=rec(e.recipeId),t=ymd(today()),past=e.date<t,end=ymd(span(e)[1]);
+  sheet(`<div class="shd"><span class="chip ${e.type}">${TYPES[e.type]}</span><button class="xbtn" data-close aria-label="Затвори">×</button></div>
+  <h2 class="rt">${esc(r?.name||'Изтрита рецепта')}</h2><p class="note" style="margin:0">${past?'Започнало е – може да се промени само краят.':'Промени кога започва и свършва това ястие.'}</p>
+  <div class="g2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Начало<input type="date" id="mm-s" value="${e.date}" min="${past?e.date:t}"${past?' disabled':''}></label><label>Край<input type="date" id="mm-e" value="${end}" min="${past?t:e.date}"></label></div>
+  <p class="note" id="mm-info" style="margin:8px 0 0"></p>
+  <div class="row" style="margin-top:18px"><button class="btn pri" data-mmsave="${esc(e.id)}">Запази</button>${r?`<button class="btn" data-open="${esc(e.recipeId)}|${esc(e.id)}">Рецептата</button>`:''}</div>
+  ${!past&&!e.fixed?`<button class="lnk" style="color:#b9826c" data-mmdel="${esc(e.id)}">Изтрий от менюто</button>`:''}`);mmInfo()}
+function mmInfo(){const s=document.getElementById('mm-s'),e=document.getElementById('mm-e'),o=document.getElementById('mm-info');if(!s||!e||!o)return;const n=s.value&&e.value?diff(parse(s.value),parse(e.value))+1:0;o.textContent=n>0?n+' '+(n===1?'ден':'дни')+' · следващите ястия се изместват':'Краят трябва да е след началото'}
+function saveRange(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const Sv=document.getElementById('mm-s').value,Ev=document.getElementById('mm-e').value,t=ymd(today());
+  if(!Sv||!Ev||Ev<Sv){note('Провери датите');return}if(Sv!==e.date&&(e.date<t||Sv<t)){note('Минали дни не се променят');return}
+  const days=diff(parse(Sv),parse(Ev))+1,dl=diff(span(e)[1],parse(Ev));
+  const prev=S.plan.filter(x=>x.type===e.type&&x!==e&&x.date<Sv&&ymd(span(x)[1])>=Sv).pop();
+  if(prev&&(prev.fixed||diff(parse(prev.date),parse(Sv))<1)){note('Застъпва се с '+(rec(prev.recipeId)?.name||'друго ястие'));return}
+  const later=dl?S.plan.filter(x=>x.type===e.type&&x.date>e.date&&!x.fixed&&x.date>=t).sort(byDate):[];
+  const made=[...(prev?[{...prev,days:diff(parse(prev.date),parse(Sv))}]:[]),{...e,id:e.type+'-'+Sv,date:Sv,days},...later.map(x=>{const nd=ymd(add(parse(x.date),dl));return{...x,id:x.type+'-'+nd,date:nd}})];
+  closeSheet();commitPlan([...(prev?[prev]:[]),e,...later],made,`${rec(e.recipeId)?.name||'Ястието'}: ${fmt(parse(Sv))} – ${fmt(parse(Ev))}`)}
+function deleteMeal(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||e.date<ymd(today()))return;closeSheet();commitPlan([e],[],'Махнато: '+(rec(e.recipeId)?.name||''))}
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('.pill[data-eid]'))ev.preventDefault()});
 document.addEventListener('click',ev=>{if(Date.now()-(S.jd||0)<450){ev.stopPropagation();ev.preventDefault()}},true);
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-open],[data-close],[data-wsel],a');if(!t)return;const D=t.dataset;
@@ -598,6 +617,8 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.ww!=null){S.week=D.ww==='0'?monday(today()):add(S.week,+D.ww);const mid=add(S.week,3);S.month=new Date(mid.getFullYear(),mid.getMonth(),1);render();return}
   if(D.open!=null){const[id,eid]=D.open.split('|');openRecipe(id,eid);return}
   if(D.rm){closeSheet();removeAndReplan(D.rm);return}
+  if(D.mmsave){saveRange(D.mmsave);return}
+  if(D.mmdel){deleteMeal(D.mmdel);return}
   if(D.len){const[id,n]=D.len.split('|');changeLen(id,+n);return}
   if(D.undo!=null){undoRm();return}
   if(D.pick){const[type,date]=D.pick.split('|');openPick(type,date);return}
@@ -619,7 +640,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.shown||0)+v,v)}return}
   if(D.yset){const v=parseFloat((document.getElementById('yin-'+D.yset).value||'').replace(',','.'));if(v>=0)yogSet(D.yset,v);return}
 });
-document.addEventListener('change',e=>{if(e.target.id==='add-d'&&e.target.value){S.addD=e.target.value<ymd(today())?ymd(today()):e.target.value;render();return}if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
+document.addEventListener('change',e=>{if(e.target.id==='mm-s'||e.target.id==='mm-e'){const st=document.getElementById('mm-s'),en=document.getElementById('mm-e');if(e.target.id==='mm-s'&&en.value<st.value)en.value=st.value;en.min=st.disabled?en.min:st.value;mmInfo();return}if(e.target.id==='add-d'&&e.target.value){S.addD=e.target.value<ymd(today())?ymd(today()):e.target.value;render();return}if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open][role=button]')){e.preventDefault();e.target.click()}});
 const route=()=>{const h=location.hash.slice(1);S.view=['menu','recepti','mlyako','iznenada'].includes(h)?h:'menu';render()};
 addEventListener('hashchange',route);route();
