@@ -277,6 +277,41 @@ body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
 .qchip{border:1px solid #e3ddd5;background:var(--bg);color:#55504a;border-radius:999px;padding:8px 14px;font:500 15px Manrope,system-ui,sans-serif;cursor:pointer;min-height:40px}
 .qchip.on{background:#ece6df;border-color:#c9c2b9;color:#45413c;font-weight:600}
 .btn:disabled{opacity:.45;cursor:default}
+/* inputs */
+label{display:block;font-size:14px;font-weight:500;color:#6f675f;margin-top:16px}
+label .opt{font-weight:400;color:#a39c93}
+input:not([type=checkbox]):not([type=radio]),select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:16px Manrope,system-ui,sans-serif;color:#45413c;background:#fff;border:1px solid #e3ddd5;border-radius:12px}
+input:not([type=checkbox]):not([type=radio]),select{height:48px;padding:0 14px;line-height:48px}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;min-width:0}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238f887f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+textarea{padding:12px 14px;line-height:1.55;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#d9a58f;box-shadow:0 0 0 3px #f6e5dc}
+input::placeholder,textarea::placeholder{color:#b8b0a6}
+.g2{align-items:end;gap:12px}
+.g2 label{margin-top:16px}
+.fhelp{margin:8px 0 0;font-size:14px}
+.step{gap:8px}
+.step input:not([type=checkbox]){margin:0;width:6.5em;flex:none;height:46px}
+.step .btn{height:46px;min-height:46px}
+/* recipes */
+.rhead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-block:36px 8px}
+.rhead .btn{flex:none}
+.rsec{font-size:18px;font-weight:600;color:#3f3b37;margin:0;display:flex;align-items:baseline;gap:8px}
+.rsec span{font-size:14px;font-weight:500;color:#a39c93}
+.rsub{margin:2px 0 0;font-size:14px}
+.rc{padding:16px 18px;gap:14px}
+.rcm{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rcm b{font-size:16px;font-weight:600;color:#3f3b37}
+.rcm .m{font-size:14px;color:#8f887f}
+.rg{align-self:flex-start;font-size:12px;font-weight:500;color:#8f887f;background:#f5f1ec;border-radius:999px;padding:2px 9px;margin-top:2px}
+.rcn{display:flex;align-items:center;gap:4px;font-size:14px;color:#a39c93;white-space:nowrap;flex:none}
+/* now eating */
+.pill.now{box-shadow:inset -4px 0 0 #8f8378}
+/* add from surprise */
+.addbox{width:min(420px,100%);margin-top:18px;padding-top:18px;border-top:1px solid #efebe5;text-align:left}
+.addbox .qrow{margin:10px 0 4px}
+.addbox .btn.wide{margin-top:12px}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -301,7 +336,7 @@ const WDL=['Понеделник','Вторник','Сряда','Четвърт�
 const MON=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
 const MONS=['яну','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
 const TYPES={soup:'Супа',main:'Основно'};
-const PEOPLE=[['kid','Детето',0.5],['mom','Мама',0.5],['dad','Тати',0.5]];
+const PEOPLE=[['kid','Детето',1/3],['mom','Мама',0.5],['dad','Тати',0.5]];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -349,11 +384,11 @@ function vMonth(){
         if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
         let j=i+1;while(j<7&&eatenOn(type,add(w,j))===e)j++;
         const r=rec(e.recipeId),start=e.date===ymd(d),li=diff(w,span(e)[1]),nm=esc(r?.name||'—'),at=`data-open="${esc(e.recipeId)}|${esc(e.id)}" data-eid="${esc(e.id)}" data-type="${type}" title="${TYPES[type]}: ${esc(r?.name||'Изтрита рецепта')}"`,mk=`<span class="mk ${type}"></span>`;
-        h+=`<button class="pill ${type}${start?' start':' cont'}" style="grid-row:${ri+2};grid-column:${i+1}/span ${j-i}" ${at}>${mk}${nm}</button>`;i=j}
+        const now=e===eatenOn(type,t)&&li>=i&&li<j;
+        h+=`<button class="pill ${type}${start?' start':' cont'}${now?' now':''}" style="grid-row:${ri+2};grid-column:${i+1}/span ${j-i}" ${at}>${start?mk+nm:''}</button>`;i=j}
     });
     h+='</div>';
   }
-  h+=`<p class="note">Натисни ястие, за да видиш рецептата, да промениш колко дни трае или да го махнеш. Задръж и плъзни ястие върху друго, за да ги размениш. Черта вляво = първи ден на ново ядене. Горе супа (●), долу основно (■). Точка до датата = купи кисело мляко: <span class="yd mom" style="display:inline-block"></span> мама, <span class="yd dad" style="display:inline-block"></span> тати, <span class="yd kid" style="display:inline-block"></span> детето. Натисни дата, за да видиш седмицата отдолу.</p>`;
   return h;
 }
 function vWeek(){
@@ -367,7 +402,7 @@ function vWeek(){
   for(const date of Object.keys(by).sort()){const d=parse(date);
     h+=`<div class="ag${d<t?' past':''}"><div class="agd"><b>${d.getDate()}</b><span>${WDL[dow(d)]}</span></div><div class="agl"><span class="agk">${+d===+t?'Готви днес вечерта':d<t?'Сготвено':'Сготви вечерта'}</span>${by[date].map(e=>{const r=rec(e.recipeId);return`<button class="agi" data-open="${esc(e.recipeId)}|${esc(e.id)}"><span class="tl"><span class="mk ${e.type}"></span>${TYPES[e.type]}</span><span class="an">${esc(r?.name||'Изтрита рецепта')}</span><span class="note">яде се от ${fmtD(parse(e.date))} до ${fmtD(span(e)[1])}</span></button>`}).join('')}</div></div>`}
   h+='</div>';
-  const gaps=['soup','main'].map(type=>{const d=days.find(x=>!eatenOn(type,x));return d?`<button class="gap" data-pick="${type}|${ymd(d)}">+ ${TYPES[type]} липсва от ${fmtD(d)}</button>`:''}).join('');
+  const gaps=['soup','main'].map(type=>{const d=days.find(x=>x>=t&&!eatenOn(type,x));return d?`<button class="gap" data-pick="${type}|${ymd(d)}">+ ${TYPES[type]} липсва от ${fmtD(d)}</button>`:''}).join('');
   if(gaps)h+=`<div class="gaps">${gaps}</div>`;
   h+=`<div class="shop"><h2>Пазаруване за седмицата</h2><p class="note">Продуктите за всичко, което се готви от ${fmt(w)} до ${fmt(add(w,6))}.</p>`;
   if(!inW.length)h+='<p>Няма планирано готвене тази седмица.</p>';
@@ -377,32 +412,38 @@ function vWeek(){
 }
 function vRecipes(){
   const list=type=>Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
-  const col=type=>`<section><h2>${type==='soup'?'Супи':'Основни'}</h2><div class="cards">${list(type).map(r=>`<button class="rc" data-open="${esc(r.id)}|"><span><b>${esc(r.name)}</b><br><span class="m">${meals(r)} · до ${r.perMonth||1}× в месеца${r.group?' · група: '+esc(r.group):''}</span></span><span class="chip ${type}">${(r.ingredients||[]).length} продукта</span></button>`).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`;
-  return `<div class="bar"><p class="note" style="margin:0">Основното се яде на обяд, супата – на вечеря. Всеки ден е 2 порции (за двама). Еднаква „група“ (напр. леща) не се повтаря в една седмица.</p><button class="btn pri" data-edit="">+ Нова рецепта</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
+  const col=type=>{const l=list(type);return `<section><h3 class="rsec">${type==='soup'?'Супи':'Основни'} <span>${l.length}</span></h3><p class="note rsub">${type==='soup'?'За вечеря':'За обяд'}</p><div class="cards">${l.map(r=>{const n=(r.ingredients||[]).length;return `<button class="rc" data-open="${esc(r.id)}|"><span class="rcm"><b>${esc(r.name)}</b><span class="m">${meals(r)} · ${(r.days||3)*2} порции${(r.perMonth||1)>1?' · до '+r.perMonth+'× в месеца':''}</span>${r.group?`<span class="rg">${esc(r.group)}</span>`:''}</span><span class="rcn">${n} ${n===1?'продукт':'продукта'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`}).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`};
+  return `<div class="rhead"><div><h2>Рецепти</h2><p class="note" style="margin:4px 0 0">1 ден = 2 порции за двама. Ястия от една група не идват едно след друго.</p></div><button class="btn pri" data-edit="">+ Нова</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
 }
 function vYog(){
   const t=today(),m=new Date(t.getFullYear(),t.getMonth(),1),n=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(),ys=yState();
-  const tot=ys.reduce((a,p)=>a+(p.none?0:p.shown),0),totB=ys.reduce((a,p)=>a+(S.yog[p.k]?.bought||0),0);
-  const buyRow=k=>`<div class="step"><button class="btn" data-yd="${k}|-0.5" aria-label="Махни половин">−½</button><input type="number" min="0.5" step="0.5" id="yin-${k}" inputmode="decimal" placeholder="брой" style="width:5.5em;margin:0"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-ybuy="${k}">Купих</button></div>`;
-  return `<div class="bar"><h2>Кисело мляко в хладилника</h2><span class="note">Всеки изяжда по 1 кофичка за 2 дни</span></div>
-  <div class="ytot"><div><span class="note">Общо в хладилника</span><b>${fmtN(tot)}</b></div><div><span class="note">Общо купени досега</span><b>${fmtN(totB)}</b></div></div>
+  const buyRow=k=>`<div class="step"><button class="btn" data-yd="${k}|-0.5" aria-label="Махни половин">−½</button><input type="number" min="0.5" step="0.5" id="yin-${k}" inputmode="decimal" placeholder="брой"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-ybuy="${k}">Купих</button></div>`;
+  return `<div class="bar"><h2>Кисело мляко в хладилника</h2><span class="note">Мама и тати: 1 кофичка за 2 дни · детето: 1 за 3 дни</span></div>
   <div class="yg">${ys.map(p=>{
-    if(p.none)return `<div class="yc"><b>${esc(p.name)}</b><p class="note">Въведи колко кофички има сега.</p><div class="step"><input type="number" min="0" step="0.5" id="yin-${p.k}" inputmode="decimal" placeholder="брой" style="width:5.5em;margin:0"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-yset="${p.k}">Запиши</button></div></div>`;
+    if(p.none)return `<div class="yc"><b>${esc(p.name)}</b><p class="note">Въведи колко кофички има сега.</p><div class="step"><input type="number" min="0" step="0.5" id="yin-${p.k}" inputmode="decimal" placeholder="брой"><button class="btn" style="width:auto;padding:0 16px;font-size:15px" data-yset="${p.k}">Запиши</button></div></div>`;
     let cells='';for(let i=1;i<=31;i++){if(i>n){cells+='<span style="visibility:hidden"></span>';continue}const d=new Date(m.getFullYear(),m.getMonth(),i);cells+=`<span class="${+d===+p.buy?'b':(d>=t&&d<=p.lastsTo)?'f':''}${+d===+t?' t':''}" title="${i} ${MONS[m.getMonth()]}"></span>`}
-    return `<div class="yc${p.low?' low':''}"><b>${esc(p.name)}</b><div class="big">${fmtN(p.shown)}</div><span class="note">${p.shown===1?'кофичка':'кофички'} сега · стига до ${fmtD(p.lastsTo)}</span><div class="strip">${cells}</div><span class="note">${p.low?'<b style="color:var(--ink)">Купи днес</b>':'Купи до '+fmtD(p.buy)} · купени общо ${fmtN(S.yog[p.k]?.bought||0)}</span>${buyRow(p.k)}</div>`}).join('')}</div><p class="note">Въведи колко кофички си купил и натисни „Купих“ – добавят се към наличните. „−½“ маха половин кофичка. Наличността се променя само с тези бутони, а датата за купуване се смята от оставащите кофички.</p>`;
+    return `<div class="yc${p.low?' low':''}"><b>${esc(p.name)}</b><div class="big">${fmtN(p.shown)}</div><span class="note">${p.shown===1?'кофичка':'кофички'} сега · стига до ${fmtD(p.lastsTo)}</span><div class="strip">${cells}</div><span class="note">${p.low?'<b style="color:var(--ink)">Купи днес</b>':'Купи до '+fmtD(p.buy)}</span>${buyRow(p.k)}</div>`}).join('')}</div><p class="note">Въведи колко кофички си купил и натисни „Купих“ – добавят се към наличните. „−½“ маха половин кофичка. Наличността се променя само с тези бутони, а датата за купуване се смята от оставащите кофички.</p>`;
 }
 const fmtN=x=>String(Math.round(x*2)/2).replace('.',',');
 const ymdD=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 
 function vSurprise(){const sp=S.sp||{},r=sp.id?rec(sp.id):null;
-  return `<div class="surp"><div class="reel ${sp.type||''}${sp.done?' done':''}">${sp.text?esc(sp.text):'Какво ще готвим?'}</div><p class="note">${sp.done&&r?TYPES[r.type]+' · стига за '+(r.days||3)+' дни':'Случайно ястие от цялото меню'}</p><button class="spinbtn" data-spin${sp.running?' disabled':''}>${sp.running?'Върти се…':sp.done?'Завърти пак':'Изненадай ме'}</button><button class="btn" ${sp.done&&r?`data-open="${esc(r.id)}|"`:'style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Виж рецептата</button></div>`}
+  return `<div class="surp"><div class="reel ${sp.type||''}${sp.done?' done':''}">${sp.text?esc(sp.text):'Какво ще готвим?'}</div><p class="note">${sp.done&&r?TYPES[r.type]+' · '+meals(r):'Случайно ястие от цялото меню'}</p><button class="spinbtn" data-spin${sp.running?' disabled':''}>${sp.running?'Върти се…':sp.done?'Завърти пак':'Изненадай ме'}</button><button class="btn" ${sp.done&&r?`data-open="${esc(r.id)}|"`:'style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Виж рецептата</button>${addBox(sp.done&&r?r:null)}</div>`}
+function nextFree(type){const t=today(),c=eatenOn(type,t);return c?add(span(c)[1],1):t}
+function addBox(r){const hid=!r,t=today(),nf=r?nextFree(r.type):t,d=S.addD&&S.addD>=ymd(t)?S.addD:ymd(nf),chip=(v,l)=>`<button class="qchip${d===v?' on':''}" data-addd="${v}">${l}</button>`;
+  return `<div class="addbox"${hid?' style="visibility:hidden" aria-hidden="true"':''}><h3 class="sh" style="margin:0">Добави в менюто от</h3><div class="qrow">${chip(ymd(t),'Днес')}${chip(ymd(add(t,1)),'Утре')}${r&&+nf>+add(t,1)?chip(ymd(nf),'След текущото · '+fmt(nf)):''}</div><input type="date" id="add-d" min="${ymd(t)}" value="${d}"${hid?' tabindex="-1"':''}><button class="btn pri wide" ${r?`data-addmenu="${esc(r.id)}"`:'tabindex="-1"'}>Добави в менюто</button></div>`}
+function addToMenu(id,D){const r=rec(id);if(!r||!D||D<ymd(today()))return;const type=r.type,days=r.days||3,dd=parse(D);
+  const cur=S.plan.find(e=>e.type===type&&e.date<D&&span(e)[1]>=dd);if(cur&&cur.fixed){note('Този ден е зает от закрепено ястие');return}
+  const later=S.plan.filter(e=>e.type===type&&e.date>=D&&!e.fixed).sort(byDate);
+  const made=[...(cur?[{...cur,days:diff(parse(cur.date),dd)}]:[]),{id:type+'-'+D,type,date:D,recipeId:id,days},...later.map(x=>{const nd=ymd(add(parse(x.date),days));return{...x,id:x.type+'-'+nd,date:nd}})];
+  commitPlan([...(cur?[cur]:[]),...later],made,`Добавено: ${r.name} от ${fmtD(dd)}`)}
 function chime(){try{const ac=S.ac;if(!ac)return;const t0=ac.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.09);g.gain.linearRampToValueAtTime(.12,t0+i*.09+.02);g.gain.exponentialRampToValueAtTime(.001,t0+i*.09+.6);o.connect(g).connect(ac.destination);o.start(t0+i*.09);o.stop(t0+i*.09+.65)})}catch(e){}}
 function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cv=document.createElement('canvas');cv.className='confetti';document.body.appendChild(cv);const dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
   const cols=['#e8c872','#c9876b','#8fa98f','#93b2d6','#d9b8a8','#b9a8d0'],ox=W/2,oy=H*.42;
   const P=Array.from({length:110},()=>{const a=Math.random()*Math.PI*2,v=4+Math.random()*8;return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,s:4+Math.random()*5,c:cols[Math.random()*cols.length|0],sp:(Math.random()-.5)*.3}});
   let f=0;const step=()=>{c.clearRect(0,0,W,H);f++;P.forEach(p=>{p.vy+=.22;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.sp;c.save();c.translate(p.x,p.y);c.rotate(p.r);c.globalAlpha=Math.max(0,1-f/110);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()});if(f<110)requestAnimationFrame(step);else cv.remove()};requestAnimationFrame(step)}
-function spin(){const rs=Object.values(S.recipes);if(!rs.length||S.sp?.running)return;
+function spin(){const rs=Object.values(S.recipes);if(!rs.length||S.sp?.running)return;S.addD=null;
   const fin=rs[Math.floor(Math.random()*rs.length)],steps=matchMedia('(prefers-reduced-motion: reduce)').matches?1:30;let i=0,last=null;
   const tick=()=>{let r;if(i>=steps-1)r=fin;else{do{r=rs[Math.floor(Math.random()*rs.length)]}while(rs.length>1&&r===last)}last=r;i++;const done=i>=steps;
     S.sp={running:!done,done,text:r.name,type:r.type,id:r.id};if(S.view==='iznenada')render();if(!done)setTimeout(tick,45+Math.pow(i/steps,3)*450);else celebrate()};
@@ -420,7 +461,7 @@ function render(){S.cook=computeCook();
 const sheetRoot=document.getElementById('sheetRoot');
 const closeSheet=()=>{sheetRoot.innerHTML=''};
 function sheet(html){sheetRoot.innerHTML=`<div class="scrim" data-close><div class="sheet" role="dialog">${html}</div></div>`}
-const SKIP=/олио|зехтин|сол\b|^сол|пипер(?!к)|кимион|куркума|чубрица|дафинов|джоджен|кориандър|орехче|подправ/i;
+const SKIP=/риган|мащерка|чили|сумак|босилек|канела|олио|зехтин|сол\b|^сол|пипер(?!к)|кимион|куркума|чубрица|дафинов|джоджен|кориандър|орехче|подправ/i;
 function shopText(title,rs){const m=new Map();rs.forEach(r=>(r.ingredients||[]).forEach(x=>{const n=(x.n||'').trim();if(!n||SKIP.test(n)||/по вкус/i.test(x.q||''))return;x={n,q:/мл/i.test(x.q||'')?'':x.q};const k=n.toLowerCase();if(!m.has(k))m.set(k,{n,q:[]});if(x.q)m.get(k).q.push(x.q.trim())}));return [...m.values()].map(v=>v.n+(v.q.length?' – '+v.q.join(' + '):'')).join('\n')}
 async function copy(text,el){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(_){}}
   if(el)el.textContent=ok?'Копирано ✓ Постави го в чеклист в Keep – всеки ред става отделна точка':'Не се копира — маркирай списъка ръчно'}
@@ -441,10 +482,11 @@ function openPick(type,date){const d=parse(date),cur=S.plan.find(e=>e.type===typ
   <div class="row" style="margin-top:14px">${cur&&!cur.fixed?`<button class="btn warn" data-del="${esc(cur.id)}">Премахни</button>`:''}<button class="btn" data-close>Отказ</button></div>`)}
 function openEdit(id){const r=id?rec(id):{type:'main',days:3,perMonth:1,ingredients:[]};
   sheet(`<h2>${id?'Редакция':'Нова рецепта'}</h2><form id="rf"><label>Име<input id="f-name" required value="${esc(r.name||'')}"></label>
-  <div class="g2"><label>Вид<select id="f-type"><option value="soup"${r.type==='soup'?' selected':''}>Супа</option><option value="main"${r.type==='main'?' selected':''}>Основно</option></select></label><label>Обикновено дни (обеди или вечери)<input id="f-days" type="number" min="1" max="7" value="${r.days||3}"></label><label>Пъти в месеца<input id="f-per" type="number" min="1" max="6" value="${r.perMonth||1}"></label></div>
-  <label>Група (по желание, напр. „леща“)<input id="f-group" value="${esc(r.group||'')}"></label>
-  <label>Продукти — по един на ред: продукт – количество<textarea id="f-ing">${esc((r.ingredients||[]).map(x=>x.n+(x.q?' – '+x.q:'')).join('\n'))}</textarea></label>
-  <label>Бележки<textarea id="f-notes" style="min-height:70px">${esc(r.notes||'')}</textarea></label>
+  <div class="g2"><label>Вид<select id="f-type"><option value="soup"${r.type==='soup'?' selected':''}>Супа</option><option value="main"${r.type==='main'?' selected':''}>Основно</option></select></label><label>Дни<input id="f-days" type="number" min="1" max="7" inputmode="numeric" value="${r.days||3}"></label><label>На месец<input id="f-per" type="number" min="1" max="6" inputmode="numeric" value="${r.perMonth||1}"></label></div>
+  <p class="note fhelp">Дни – обикновено колко обеда (основно) или вечери (супа) стига. На месец – най-много колко пъти в месеца.</p>
+  <label>Група <span class="opt">по желание</span><input id="f-group" placeholder="напр. леща" value="${esc(r.group||'')}"></label>
+  <label>Продукти <span class="opt">по един на ред: продукт – количество</span><textarea id="f-ing" placeholder="Лук – 1 глава">${esc((r.ingredients||[]).map(x=>x.n+(x.q?' – '+x.q:'')).join('\n'))}</textarea></label>
+  <label>Бележки <span class="opt">по желание</span><textarea id="f-notes" style="min-height:70px">${esc(r.notes||'')}</textarea></label>
   <div class="row" style="margin-top:16px"><button class="btn pri" type="submit">Запази</button><button class="btn" type="button" data-close>Отказ</button>${id?`<button class="btn warn" type="button" data-rdel="${esc(id)}">Изтрий</button>`:''}</div><p class="note" id="ferr"></p></form>`);
   document.getElementById('rf').addEventListener('submit',ev=>{ev.preventDefault();saveRecipe(id)})}
 
@@ -571,11 +613,13 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.ce!=null){S.clr.e=D.ce;drawClear();return}
   if(D.clearok!=null){clearRange();return}
   if(D.spin!=null){spin();return}
+  if(D.addd){S.addD=D.addd;render();return}
+  if(D.addmenu){const v=document.getElementById('add-d')?.value;addToMenu(D.addmenu,v);S.addD=null;return}
   if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.shown||0)+ +n);return}
   if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.shown||0)+v,v)}return}
   if(D.yset){const v=parseFloat((document.getElementById('yin-'+D.yset).value||'').replace(',','.'));if(v>=0)yogSet(D.yset,v);return}
 });
-document.addEventListener('change',e=>{if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
+document.addEventListener('change',e=>{if(e.target.id==='add-d'&&e.target.value){S.addD=e.target.value<ymd(today())?ymd(today()):e.target.value;render();return}if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open][role=button]')){e.preventDefault();e.target.click()}});
 const route=()=>{const h=location.hash.slice(1);S.view=['menu','recepti','mlyako','iznenada'].includes(h)?h:'menu';render()};
 addEventListener('hashchange',route);route();
@@ -601,12 +645,16 @@ const fbDb={
     doc:id=>({set:d=>fbReq(name+'/'+id,'PUT',d),update:d=>fbReq(name+'/'+id,'PATCH',d),delete:()=>fbReq(name+'/'+id,'DELETE')}),
     onSnapshot:(cb,err)=>fbWatch(name,v=>cb({docs:Object.entries(v&&typeof v==='object'?v:{}).map(([id,x])=>({id,data:()=>x}))}),err)}),
   doc:p=>({onSnapshot:(cb,err)=>fbWatch(p,v=>cb({exists:v!=null,data:()=>v}),err)})};
+const SPICE_ADD={grah:[['Черен пипер','по вкус']],gyuvech:[['Червен пипер, чубрица, черен пипер','по вкус']],'imperatorski-oriz':[['Джинджифил на прах, черен пипер','по вкус']],'kafyava-leshta':[['Чубрица, червен пипер, дафинов лист','по вкус']],'ogreten-zelenchutsi':[['Индийско орехче, черен пипер','по вкус']],'pasta-gubi-brokoli':[['Риган, черен пипер','по вкус']],'rap-humus':[['Кимион, сумак или червен пипер','по вкус']],'rizoto-tikvichki':[['Мащерка, черен пипер','по вкус']],shakshuka:[['Кимион, червен пипер, черен пипер','по вкус']],'spanak-oriz':[['Джоджен, черен пипер','по вкус']],'star-fray':[['Чили люспи, черен пипер','по вкус']]};
+async function addSpices(){if(S.spiced)return;S.spiced=true;try{if(await fbReq('meta/spices1','GET'))return;
+  for(const[id,more]of Object.entries(SPICE_ADD)){const r=S.recipes[id];if(!r)continue;const ing=Array.isArray(r.ingredients)?r.ingredients:Object.values(r.ingredients||{});if(ing.some(x=>SKIP.test(x?.n||'')))continue;await fbReq('recipes/'+id+'/ingredients','PUT',[...ing,...more.map(([n,q])=>({n,q}))])}
+  await fbReq('meta/spices1','PUT',true)}catch(e){S.spiced=false}}
 (async()=>{
   const timer=setTimeout(()=>{if(!S.loaded.r){S.err='Данните не се заредиха. Провери връзката и отвори страницата отново.';render()}},12000);
   const fail=e=>{clearTimeout(timer);S.err='Грешка при зареждане ('+(e?.code||'')+').';render()};
   try{const top=await fbReq('','GET');if(top===null){const seed=JSON.parse(document.getElementById('seed').textContent);await fbReq('','PATCH',seed)}}catch(e){fail(e);return}
   const db=fbDb;S.db=db;
-  db.collection('recipes').onSnapshot(s=>{clearTimeout(timer);S.recipes={};s.docs.forEach(d=>{const x=d.data();if(x?.name)S.recipes[d.id]={...x,id:d.id}});S.loaded.r=true;S.err='';render()},fail);
+  db.collection('recipes').onSnapshot(s=>{clearTimeout(timer);S.recipes={};s.docs.forEach(d=>{const x=d.data();if(x?.name)S.recipes[d.id]={...x,id:d.id}});S.loaded.r=true;S.err='';render();addSpices()},fail);
   db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date&&e.type);S.loaded.p=true;render()},fail);
   db.doc('yogurt/stock').onSnapshot(s=>{S.yog=s.exists?{...s.data()}:{};render()},()=>{});
 })();
