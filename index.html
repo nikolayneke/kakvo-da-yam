@@ -696,6 +696,10 @@ const fbDb={
     onSnapshot:(cb,err)=>fbWatch(name,v=>cb({docs:Object.entries(v&&typeof v==='object'?v:{}).map(([id,x])=>({id,data:()=>x}))}),err)}),
   doc:p=>({onSnapshot:(cb,err)=>fbWatch(p,v=>cb({exists:v!=null,data:()=>v}),err)})};
 const SPICE_ADD={grah:[['Черен пипер','по вкус']],gyuvech:[['Червен пипер, чубрица, черен пипер','по вкус']],'imperatorski-oriz':[['Джинджифил на прах, черен пипер','по вкус']],'kafyava-leshta':[['Чубрица, червен пипер, дафинов лист','по вкус']],'ogreten-zelenchutsi':[['Индийско орехче, черен пипер','по вкус']],'pasta-gubi-brokoli':[['Риган, черен пипер','по вкус']],'rap-humus':[['Кимион, сумак или червен пипер','по вкус']],'rizoto-tikvichki':[['Мащерка, черен пипер','по вкус']],shakshuka:[['Кимион, червен пипер, черен пипер','по вкус']],'spanak-oriz':[['Джоджен, черен пипер','по вкус']],'star-fray':[['Чили люспи, черен пипер','по вкус']]};
+// One-time: remove the pinned shakshuka and brown lentils of 10 Dec 2026, as asked
+async function cleanup1(){if(S.cleaned)return;S.cleaned=true;try{if(await fbReq('meta/cleanup1','GET'))return;
+  const o={};S.plan.filter(e=>e.date==='2026-12-10'&&((e.type==='main'&&e.recipeId==='shakshuka')||(e.type==='soup'&&e.recipeId==='kafyava-leshta'))).forEach(e=>o[e.id]=null);
+  if(Object.keys(o).length)await fbReq('plan','PATCH',o);await fbReq('meta/cleanup1','PUT',true)}catch(e){S.cleaned=false}}
 async function addSpices(){if(S.spiced)return;S.spiced=true;try{if(await fbReq('meta/spices1','GET'))return;
   for(const[id,more]of Object.entries(SPICE_ADD)){const r=S.recipes[id];if(!r)continue;const ing=Array.isArray(r.ingredients)?r.ingredients:Object.values(r.ingredients||{});if(ing.some(x=>SKIP.test(x?.n||'')))continue;await fbReq('recipes/'+id+'/ingredients','PUT',[...ing,...more.map(([n,q])=>({n,q}))])}
   await fbReq('meta/spices1','PUT',true)}catch(e){S.spiced=false}}
@@ -705,7 +709,7 @@ async function addSpices(){if(S.spiced)return;S.spiced=true;try{if(await fbReq('
   try{const top=await fbReq('','GET');if(top===null){const seed=JSON.parse(document.getElementById('seed').textContent);await fbReq('','PATCH',seed)}}catch(e){fail(e);return}
   const db=fbDb;S.db=db;
   db.collection('recipes').onSnapshot(s=>{clearTimeout(timer);S.recipes={};s.docs.forEach(d=>{const x=d.data();if(x?.name)S.recipes[d.id]={...x,id:d.id}});S.loaded.r=true;S.err='';render();addSpices()},fail);
-  db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date&&e.type);S.loaded.p=true;render()},fail);
+  db.collection('plan').onSnapshot(s=>{S.plan=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date&&e.type);S.loaded.p=true;render();cleanup1()},fail);
   db.doc('yogurt/stock').onSnapshot(s=>{S.yog=s.exists?{...s.data()}:{};render()},()=>{});
 })();
 }
