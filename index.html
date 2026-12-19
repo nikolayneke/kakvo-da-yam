@@ -313,6 +313,16 @@ input::placeholder,textarea::placeholder{color:#b8b0a6}
 .addbox{width:min(420px,100%);margin-top:18px;padding-top:18px;border-top:1px solid #efebe5;text-align:left}
 .addbox .qrow{margin:10px 0 4px}
 .addbox .btn.wide{margin-top:12px}
+/* calendar polish */
+.pill{background:#f6f1eb;border-color:#ece4da}
+.pill.start{border-left:3px solid #c9b8a6}
+.pill.cont{border-left-color:#ece4da}
+.pill.now{box-shadow:inset -4px 0 0 #8f8378}
+.empty.past{border:0;background:none;cursor:default}
+.empty{border-color:#efebe5;color:#d4ccc2}
+.ag{grid-template-columns:auto minmax(0,1fr)}
+.agd{min-width:3.2em}
+.agd span{white-space:nowrap}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -382,6 +392,7 @@ function vMonth(){
     for(let i=0;i<7;i++){const d=add(w,i),out=d.getMonth()!==m.getMonth();h+=`<div class="dn${out?' out':''}${d<t?' past':''}${+d===+t?' today':''}${cooks.has(ymd(d))?' cook':''}" data-wsel="${ymd(w)}" style="grid-row:1;grid-column:${i+1}"><b>${d.getDate()}</b>${(buyOn[ymd(d)]||[]).map(p=>`<span class="yd ${p.k}" title="Купи кисело мляко: ${p.name}"></span>`).join('')}</div>`}
     ['soup','main'].forEach((type,ri)=>{
       let i=0;while(i<7){const d=add(w,i),e=eatenOn(type,d);
+        if(!e&&d<t){h+=`<div class="empty past" style="grid-row:${ri+2};grid-column:${i+1}"></div>`;i++;continue}
         if(!e){h+=`<button class="empty" style="grid-row:${ri+2};grid-column:${i+1}" data-pick="${type}|${ymd(d)}" aria-label="Добави ${TYPES[type]}">+</button>`;i++;continue}
         let j=i+1;while(j<7&&eatenOn(type,add(w,j))===e)j++;
         const r=rec(e.recipeId),start=e.date===ymd(d),li=diff(w,span(e)[1]),nm=esc(r?.name||'—'),at=`data-open="${esc(e.recipeId)}|${esc(e.id)}" data-eid="${esc(e.id)}" data-type="${type}" title="${TYPES[type]}: ${esc(r?.name||'Изтрита рецепта')}"`,mk=`<span class="mk ${type}"></span>`;
@@ -401,7 +412,7 @@ function vWeek(){
   h+='<div class="ags">';
   if(!inW.length)h+='<p class="note">Тази седмица няма планирано готвене.</p>';
   for(const date of Object.keys(by).sort()){const d=parse(date);
-    h+=`<div class="ag${d<t?' past':''}"><div class="agd"><b>${d.getDate()}</b><span>${WDL[dow(d)]}</span></div><div class="agl"><span class="agk">${+d===+t?'Готви днес вечерта':d<t?'Сготвено':'Сготви вечерта'}</span>${by[date].map(e=>{const r=rec(e.recipeId);return`<button class="agi" data-open="${esc(e.recipeId)}|${esc(e.id)}"><span class="tl"><span class="mk ${e.type}"></span>${TYPES[e.type]}</span><span class="an">${esc(r?.name||'Изтрита рецепта')}</span><span class="note">яде се от ${fmtD(parse(e.date))} до ${fmtD(span(e)[1])}</span></button>`}).join('')}</div></div>`}
+    h+=`<div class="ag${d<t?' past':''}"><div class="agd"><b>${d.getDate()}</b><span>${WD[dow(d)]}, ${MONS[d.getMonth()]}</span></div><div class="agl"><span class="agk">${+d===+t?'Готви днес вечерта':d<t?'Сготвено':'Сготви вечерта'}</span>${by[date].map(e=>{const r=rec(e.recipeId);return`<button class="agi" data-open="${esc(e.recipeId)}|${esc(e.id)}"><span class="tl"><span class="mk ${e.type}"></span>${TYPES[e.type]}</span><span class="an">${esc(r?.name||'Изтрита рецепта')}</span><span class="note">яде се от ${fmtD(parse(e.date))} до ${fmtD(span(e)[1])}</span></button>`}).join('')}</div></div>`}
   h+='</div>';
   const gaps=['soup','main'].map(type=>{const d=days.find(x=>x>=t&&!eatenOn(type,x));return d?`<button class="gap" data-pick="${type}|${ymd(d)}">+ ${TYPES[type]} липсва от ${fmtD(d)}</button>`:''}).join('');
   if(gaps)h+=`<div class="gaps">${gaps}</div>`;
@@ -413,7 +424,7 @@ function vWeek(){
 }
 function vRecipes(){
   const list=type=>Object.values(S.recipes).filter(r=>r.type===type).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
-  const col=type=>{const l=list(type);return `<section><h3 class="rsec">${type==='soup'?'Супи':'Основни'} <span>${l.length}</span></h3><p class="note rsub">${type==='soup'?'За вечеря':'За обяд'}</p><div class="cards">${l.map(r=>{const n=(r.ingredients||[]).length;return `<button class="rc" data-open="${esc(r.id)}|"><span class="rcm"><b>${esc(r.name)}</b><span class="m">${meals(r)} · ${(r.days||3)*2} порции${(r.perMonth||1)>1?' · до '+r.perMonth+'× в месеца':''}</span>${r.group?`<span class="rg">${esc(r.group)}</span>`:''}</span><span class="rcn">${n} ${n===1?'продукт':'продукта'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`}).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`};
+  const col=type=>{const l=list(type);return `<section><h3 class="rsec">${type==='soup'?'Супи':'Основни'} <span>${l.length}</span></h3><p class="note rsub">${type==='soup'?'За вечеря':'За обяд'}</p><div class="cards">${l.map(r=>{const n=(r.ingredients||[]).length;return `<button class="rc" data-open="${esc(r.id)}|"><span class="rcm"><b>${esc(r.name)}</b><span class="m">${meals(r)} · ${(r.days||3)*2} порции${(r.perMonth||1)>1?' · до '+r.perMonth+'× в месеца':''}</span></span><span class="rcn">${n} ${n===1?'продукт':'продукта'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>`}).join('')||'<p class="note">Още няма рецепти.</p>'}</div></section>`};
   return `<div class="rhead"><div><h2>Рецепти</h2><p class="note" style="margin:4px 0 0">1 ден = 2 порции за двама. Ястия от една група не идват едно след друго.</p></div><button class="btn pri" data-edit="">+ Нова</button></div><div class="cols">${col('soup')}${col('main')}</div>`;
 }
 function vYog(){
@@ -521,24 +532,22 @@ function fillType(type,c,last,avoid,made){const byD=(a,b)=>a.date<b.date?-1:1,n0
     const ent={id:type+'-'+ymd(c),type,date:ymd(c),recipeId:r.id,days:d};S.plan.push(ent);made.push(ent);c=add(c,d)}}
 async function autoFill(){const m=S.month,last=new Date(m.getFullYear(),m.getMonth()+1,0);const made=[];
   for(const type of['soup','main'])fillType(type,new Date(Math.max(+m,+today())),last,null,made);
-  render();for(const e of made)await w(()=>S.db.collection('plan').doc(e.id).set(e))}
+  render();if(made.length)await w(()=>S.db.patch('plan',planPatch([],made)))}
 async function removeAndReplan(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||S.busy||parse(e.date)<today())return;S.busy=true;
   const s0=parse(e.date),last=new Date(s0.getFullYear(),s0.getMonth()+1,0),end=ymd(last);
   const removed=S.plan.filter(x=>x.type===e.type&&x.date>=e.date&&x.date<=end&&(x.id===eid||!x.fixed));
   S.plan=S.plan.filter(x=>!removed.includes(x));const made=[];let c=new Date(s0);
   fillType(e.type,c,last,e.recipeId,made);
   S.undo={name:rec(e.recipeId)?.name||'',removed,made};render();drawUndo();
-  for(const x of removed)await w(()=>S.db.collection('plan').doc(x.id).delete());
-  for(const x of made)await w(()=>S.db.collection('plan').doc(x.id).set(x));S.busy=false}
+  try{await w(()=>S.db.patch('plan',planPatch(removed,made)))}finally{S.busy=false}}
 async function undoRm(){const u=S.undo;if(!u||S.busy)return;S.busy=true;S.undo=null;drawUndo();
   const rid=new Set(u.removed.map(x=>x.id)),mid=new Set(u.made.map(x=>x.id));S.plan=S.plan.filter(x=>!mid.has(x.id)).concat(u.removed.map(x=>({...x})));render();
-  try{for(const x of u.made)if(!rid.has(x.id))await w(()=>S.db.collection('plan').doc(x.id).delete());
-  for(const x of u.removed)await w(()=>S.db.collection('plan').doc(x.id).set({...x}))}finally{S.busy=false}}
+  try{await w(()=>S.db.patch('plan',planPatch(u.made,u.removed.map(x=>({...x})))))}finally{S.busy=false}}
+function planPatch(removed,made){const o={};removed.forEach(x=>o[x.id]=null);made.forEach(x=>o[x.id]=x);return o}
 async function commitPlan(removed,made,msg){if(S.busy||(!removed.length&&!made.length))return;S.busy=true;
   const rid=new Set(removed.map(x=>x.id)),mid=new Set(made.map(x=>x.id));S.plan=S.plan.filter(x=>!rid.has(x.id)).concat(made);
   S.undo={msg,removed,made};render();drawUndo();
-  try{for(const x of removed)if(!mid.has(x.id))await w(()=>S.db.collection('plan').doc(x.id).delete());
-  for(const x of made)await w(()=>S.db.collection('plan').doc(x.id).set(x))}finally{S.busy=false}}
+  try{await w(()=>S.db.patch('plan',planPatch(removed,made)))}finally{S.busy=false}}
 function note(msg){const el=document.getElementById('undoRoot');clearTimeout(undoT);S.undo=null;el.innerHTML=`<div class="undo" role="status"><span>${esc(msg)}</span></div>`;undoT=setTimeout(()=>{el.innerHTML=''},3000)}
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
 function changeLen(eid,delta){const e=S.plan.find(x=>x.id===eid);if(!e||span(e)[1]<today())return;const nd=Math.min(10,Math.max(1,(e.days||3)+delta)),dl=nd-(e.days||3);if(!dl)return;
@@ -567,7 +576,7 @@ function drawClear(){const c=S.clr,n=clearTargets().length,t=ymd(today()),af=ymd
   <p style="margin:18px 0 0">${n?`Ще се махнат <b>${n}</b> ${n===1?'ястие':'ястия'}: от ${fmtD(parse(c.s))}${c.e?' до '+fmtD(parse(c.e)):' нататък'}.`:'Няма ястия в този период.'}</p>
   <div class="row" style="margin-top:16px"><button class="btn warn" data-clearok${n?'':' disabled'}>Изчисти</button><button class="btn" data-close>Отказ</button></div>`)}
 async function clearRange(){const ids=clearTargets().map(e=>e.id);closeSheet();
-  for(const id of ids)await w(()=>S.db.collection('plan').doc(id).delete())}
+  if(!ids.length)return;S.plan=S.plan.filter(e=>!ids.includes(e.id));render();const o={};ids.forEach(id=>o[id]=null);await w(()=>S.db.patch('plan',o))}
 async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
 
 /* ---------- events ---------- */
@@ -580,15 +589,20 @@ function dgStart(x,y){if(!DG)return;DG.active=true;try{navigator.vibrate&&naviga
   document.querySelectorAll(`.pill[data-eid="${CSS.escape(DG.eid)}"]`).forEach(p=>p.classList.add('dragging'));dgMove(x,y)}
 function dgMove(x,y){if(Math.hypot(x-DG.x,y-DG.y)>10)DG.moved=true;if(DG.ghost){DG.ghost.style.left=x+'px';DG.ghost.style.top=y+'px'}DG.target=DG.noDrag?null:dgTarget(x,y)}
 function dgEnd(){if(!DG)return;if(DG.active){const a=DG.eid,b=DG.target,menu=!DG.moved;S.jd=Date.now();dgClean();if(b)swapEntries(a,b);else if(menu)openMealMenu(a)}else dgClean()}
-document.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();const pe=S.plan.find(x=>x.id===p.dataset.eid);
+function dgBegin(p,x,y,touch){if(S.busy)return;dgClean();const pe=S.plan.find(e=>e.id===p.dataset.eid);
+  DG={eid:p.dataset.eid,type:p.dataset.type,label:rec(pe?.recipeId)?.name||p.textContent,x,y,touch,active:false,moved:false,noDrag:!!pe&&parse(pe.date)<today()};
+  DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),400)}
+document.addEventListener('touchstart',ev=>{const p=ev.target.closest('.pill[data-eid]');if(!p||ev.touches.length>1)return;const t=ev.touches[0];dgBegin(p,t.clientX,t.clientY,true)},{passive:true});
+document.addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch')return;const p=ev.target.closest('.pill[data-eid]');if(!p||ev.button>0||S.busy)return;dgClean();const pe=S.plan.find(x=>x.id===p.dataset.eid);
   DG={eid:p.dataset.eid,type:p.dataset.type,label:rec(pe?.recipeId)?.name||p.textContent,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',active:false,moved:false,noDrag:!!pe&&parse(pe.date)<today()};
   DG.timer=setTimeout(()=>dgStart(DG.x,DG.y),400)});
-document.addEventListener('pointermove',ev=>{if(!DG)return;const dist=Math.hypot(ev.clientX-DG.x,ev.clientY-DG.y);
+document.addEventListener('pointermove',ev=>{if(!DG||DG.touch||ev.pointerType==='touch')return;const dist=Math.hypot(ev.clientX-DG.x,ev.clientY-DG.y);
   if(!DG.active){if(DG.touch){if(dist>8)dgClean()}else if(dist>6){if(DG.noDrag)dgClean();else{clearTimeout(DG.timer);dgStart(ev.clientX,ev.clientY);DG.moved=true}}return}ev.preventDefault();dgMove(ev.clientX,ev.clientY)});
-document.addEventListener('pointerup',dgEnd);
-document.addEventListener('pointercancel',()=>{if(DG&&!DG.active)dgClean()});
-document.addEventListener('touchmove',ev=>{if(DG&&DG.active){ev.preventDefault();const t=ev.touches[0];if(t)dgMove(t.clientX,t.clientY)}},{passive:false});
-document.addEventListener('touchend',()=>{if(DG&&DG.active)dgEnd()});
+document.addEventListener('pointerup',ev=>{if(DG&&!DG.touch&&ev.pointerType!=='touch')dgEnd()});
+document.addEventListener('pointercancel',ev=>{if(DG&&!DG.touch&&!DG.active)dgClean()});
+document.addEventListener('touchmove',ev=>{if(!DG||!DG.touch)return;const t=ev.touches[0];if(!t)return;if(!DG.active){if(Math.hypot(t.clientX-DG.x,t.clientY-DG.y)>8)dgClean();return}ev.preventDefault();dgMove(t.clientX,t.clientY)},{passive:false});
+document.addEventListener('touchend',()=>{if(DG&&DG.touch)dgEnd()});
+document.addEventListener('touchcancel',()=>{if(DG&&DG.touch&&!DG.active)dgClean()});
 function openMealMenu(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const r=rec(e.recipeId),t=ymd(today()),past=e.date<t,end=ymd(span(e)[1]);
   sheet(`<div class="shd"><span class="chip ${e.type}">${TYPES[e.type]}</span><button class="xbtn" data-close aria-label="Затвори">×</button></div>
   <h2 class="rt">${esc(r?.name||'Изтрита рецепта')}</h2><p class="note" style="margin:0">${past?'Започнало е – може да се промени само краят.':'Промени кога започва и свършва това ястие.'}</p>
@@ -607,7 +621,7 @@ function saveRange(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;const Sv
   closeSheet();commitPlan([...(prev?[prev]:[]),e,...later],made,`${rec(e.recipeId)?.name||'Ястието'}: ${fmt(parse(Sv))} – ${fmt(parse(Ev))}`)}
 function deleteMeal(eid){const e=S.plan.find(x=>x.id===eid);if(!e||e.fixed||e.date<ymd(today()))return;closeSheet();commitPlan([e],[],'Махнато: '+(rec(e.recipeId)?.name||''))}
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('.pill[data-eid]'))ev.preventDefault()});
-document.addEventListener('click',ev=>{if(Date.now()-(S.jd||0)<450){ev.stopPropagation();ev.preventDefault()}},true);
+document.addEventListener('click',ev=>{if(Date.now()-(S.jd||0)<350){ev.stopPropagation();ev.preventDefault()}},true);
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-open],[data-close],[data-wsel],a');if(!t)return;const D=t.dataset;
   if('close' in D&&(ev.target===t||t.tagName==='BUTTON')){closeSheet();return}
   if(D.v){location.hash=D.v;return}
@@ -662,6 +676,7 @@ function fbWatch(path,cb,err){let cache=null;const es=new EventSource(FB+'/'+pat
   es.onerror=()=>{if(es.readyState===2&&err)err({code:'offline'})};
   return es}
 const fbDb={
+  patch:(path,obj)=>fbReq(path,'PATCH',obj),
   collection:name=>({
     doc:id=>({set:d=>fbReq(name+'/'+id,'PUT',d),update:d=>fbReq(name+'/'+id,'PATCH',d),delete:()=>fbReq(name+'/'+id,'DELETE')}),
     onSnapshot:(cb,err)=>fbWatch(name,v=>cb({docs:Object.entries(v&&typeof v==='object'?v:{}).map(([id,x])=>({id,data:()=>x}))}),err)}),
