@@ -273,6 +273,10 @@ body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
 .len span{flex:1;text-align:center;font-size:17px}
 .len b{font-size:26px;font-weight:600}
 .len small{display:block;font-size:14px;color:var(--mut)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
+.qchip{border:1px solid #e3ddd5;background:var(--bg);color:#55504a;border-radius:999px;padding:8px 14px;font:500 15px Manrope,system-ui,sans-serif;cursor:pointer;min-height:40px}
+.qchip.on{background:#ece6df;border-color:#c9c2b9;color:#45413c;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
 .sub{margin:6px 0 0;font-size:17px;font-weight:400;color:var(--mut)}
 @media(max-width:700px){nav{gap:0;overflow:visible;justify-content:space-between;margin-top:18px}nav button{font-size:15px;padding:12px 4px;letter-spacing:-.01em}.spinbtn{min-width:0;width:100%;max-width:20em}}
 @media(max-width:360px){nav button{font-size:14px;padding-inline:2px}}
@@ -335,7 +339,7 @@ function vMonth(){
   const m=S.month,first=monday(m),last=new Date(m.getFullYear(),m.getMonth()+1,0),t=today();
   const ys=yState().filter(p=>!p.none),buyOn={};ys.forEach(p=>{(buyOn[ymd(p.buy)]=buyOn[ymd(p.buy)]||[]).push(p)});
   const cooks=new Set(S.plan.map(e=>ymd(cookD(e))));
-  let h=`<div class="bar"><div class="nav2 mnav"><button class="btn" data-mm="-1" aria-label="Предишен месец">‹</button><span class="ttl">${MON[m.getMonth()]} ${m.getFullYear()}</span><button class="btn" data-mm="1" aria-label="Следващ месец">›</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn pri" data-auto>Разпредели менюто</button><button class="btn ico" data-clear aria-label="Изчисти месеца" title="Изчисти месеца"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div></div>`;
+  let h=`<div class="bar"><div class="nav2 mnav"><button class="btn" data-mm="-1" aria-label="Предишен месец">‹</button><span class="ttl">${MON[m.getMonth()]} ${m.getFullYear()}</span><button class="btn" data-mm="1" aria-label="Следващ месец">›</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn pri" data-auto>Разпредели менюто</button><button class="btn ico" data-clear aria-label="Изчисти менюто" title="Изчисти менюто"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div></div>`;
   h+=`<div class="whead">${WD.map(w=>`<span>${w}</span>`).join('')}</div>`;
   for(let w=first;w<=last;w=add(w,7)){
     h+=`<div class="wk${+w===+S.week?' sel':''}">`;
@@ -510,8 +514,17 @@ function swapEntries(aId,bId){const A=S.plan.find(x=>x.id===aId),B=S.plan.find(x
   commitPlan(removed,made,`Разменени: ${rec(A.recipeId)?.name||''} ↔ ${rec(B.recipeId)?.name||''}`)}
 let undoT;function drawUndo(){const el=document.getElementById('undoRoot');clearTimeout(undoT);if(!S.undo){el.innerHTML='';return}
   el.innerHTML=`<div class="undo" role="status"><span>${esc(S.undo.msg||('Махнато: '+S.undo.name+' · подредено наново'))}</span><button data-undo>Върни</button></div>`;undoT=setTimeout(()=>{S.undo=null;el.innerHTML=''},8000)}
-async function clearMonth(){const m=S.month;const ids=S.plan.filter(e=>{const d=parse(e.date);return !e.fixed&&d>=today()&&d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear()}).map(e=>e.id);
-  for(const id of ids)await w(()=>S.db.collection('plan').doc(id).delete());closeSheet()}
+function clearTargets(){const t=ymd(today()),c=S.clr;return S.plan.filter(e=>!e.fixed&&e.date>=t&&e.date>=c.s&&(!c.e||e.date<=c.e))}
+function clearAfter(){const t=today(),cur=['soup','main'].map(k=>eatenOn(k,t)).filter(Boolean);return cur.length?add(new Date(Math.max(...cur.map(e=>+span(e)[1]))),1):t}
+function openClear(){S.clr={s:ymd(clearAfter()),e:''};drawClear()}
+function drawClear(){const c=S.clr,n=clearTargets().length,t=ymd(today()),af=ymd(clearAfter()),me=ymd(new Date(S.month.getFullYear(),S.month.getMonth()+1,0)),chip=(on,attr,label)=>`<button class="qchip${on?' on':''}" ${attr}>${label}</button>`;
+  sheet(`<h2>Изчисти менюто</h2><p class="note" style="margin:4px 0 0">Махат се ястията в избрания период. Миналите дни, закрепените ястия и рецептите остават.</p>
+  <h3 class="sh">От</h3><div class="qrow">${chip(c.s===t,'data-cs="'+t+'"','Днес')}${af!==t?chip(c.s===af,'data-cs="'+af+'"','След текущите ястия'):''}</div><input type="date" id="clr-s" min="${t}" value="${c.s}">
+  <h3 class="sh">До</h3><div class="qrow">${chip(!c.e,'data-ce=""','Без край')}${chip(c.e===me,'data-ce="'+me+'"','Края на '+MON[S.month.getMonth()])}</div><input type="date" id="clr-e" min="${c.s}" value="${c.e}">
+  <p style="margin:18px 0 0">${n?`Ще се махнат <b>${n}</b> ${n===1?'ястие':'ястия'}: от ${fmtD(parse(c.s))}${c.e?' до '+fmtD(parse(c.e)):' нататък'}.`:'Няма ястия в този период.'}</p>
+  <div class="row" style="margin-top:16px"><button class="btn warn" data-clearok${n?'':' disabled'}>Изчисти</button><button class="btn" data-close>Отказ</button></div>`)}
+async function clearRange(){const ids=clearTargets().map(e=>e.id);closeSheet();
+  for(const id of ids)await w(()=>S.db.collection('plan').doc(id).delete())}
 async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
 
 /* ---------- events ---------- */
@@ -553,13 +566,16 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.copyr!=null){const r=rec(D.copyr);copy(shopText('Пазаруване: '+r.name,[r]),document.getElementById('cpr'));return}
   if(D.copyweek!=null){const w0=S.week;const rs=S.plan.filter(e=>{const d=cookD(e);return d>=w0&&d<=add(w0,6)}).sort((a,b)=>a.date<b.date?-1:1).map(e=>rec(e.recipeId)).filter(Boolean);copy(shopText('Пазаруване '+fmt(w0)+' – '+fmt(add(w0,6)),rs),document.getElementById('cpw'));return}
   if(D.auto!=null){if(!Object.keys(S.recipes).length)return;autoFill();return}
-  if(D.clear!=null){sheet(`<h2>Изчисти ${MON[S.month.getMonth()]}?</h2><p>Ще се махнат ястията от днес до края на месеца. Миналите дни и рецептите остават.</p><div class="row"><button class="btn warn" data-clearok>Изчисти</button><button class="btn" data-close>Отказ</button></div>`);return}
-  if(D.clearok!=null){clearMonth();return}
+  if(D.clear!=null){openClear();return}
+  if(D.cs!=null){S.clr.s=D.cs;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear();return}
+  if(D.ce!=null){S.clr.e=D.ce;drawClear();return}
+  if(D.clearok!=null){clearRange();return}
   if(D.spin!=null){spin();return}
   if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.shown||0)+ +n);return}
   if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.shown||0)+v,v)}return}
   if(D.yset){const v=parseFloat((document.getElementById('yin-'+D.yset).value||'').replace(',','.'));if(v>=0)yogSet(D.yset,v);return}
 });
+document.addEventListener('change',e=>{if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open][role=button]')){e.preventDefault();e.target.click()}});
 const route=()=>{const h=location.hash.slice(1);S.view=['menu','recepti','mlyako','iznenada'].includes(h)?h:'menu';render()};
 addEventListener('hashchange',route);route();
