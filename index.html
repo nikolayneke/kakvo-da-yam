@@ -386,7 +386,7 @@ function weekHas(type,group,d,skipId){const m=monday(d),s=add(m,6);return S.plan
 function monthCount(id,ref){const y=ref.getFullYear(),mo=ref.getMonth();return S.plan.filter(e=>e.recipeId===id&&parse(e.date).getMonth()===mo&&parse(e.date).getFullYear()===y).length}
 
 /* ---------- reminders ---------- */
-function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const n0=Math.max(0,v.n),gone=Math.max(0,Math.round((t-parse(v.at))/864e5));const left=k==='kid'?n0:Math.max(0,n0-gone*rate);const daysTo1=Math.max(0,Math.floor(n0/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(n0/rate)-1))}})}
+function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const n0=Math.max(0,v.n),gone=Math.max(0,Math.round((t-parse(v.at))/864e5));const left=Math.max(0,n0-gone*rate);const daysTo1=Math.max(0,Math.floor(n0/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(n0/rate)-1))}})}
 function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length&&S.view==='menu'?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
 
 /* ---------- views ---------- */
@@ -592,7 +592,7 @@ function drawClear(){const c=S.clr,n=clearTargets().length,t=ymd(today()),af=ymd
   <div class="row" style="margin-top:16px"><button class="btn warn" data-clearok${n?'':' disabled'}>Изчисти</button><button class="btn" data-close>Отказ</button></div>`)}
 async function clearRange(){const ids=clearTargets().map(e=>e.id);closeSheet();
   if(!ids.length)return;commitPlan(S.plan.filter(e=>ids.includes(e.id)),[],'Изчистени: '+ids.length+' ястия')}
-async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*2)/2),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
+async function yogSet(k,n,bought){const v={n:Math.max(0,Math.round(n*6)/6),at:ymd(today()),bought:(S.yog[k]?.bought||0)+(bought||0)};S.yog={...S.yog,[k]:v};render();await w(()=>S.db.collection('yogurt').doc('stock').update({[k]:v}).catch(e=>S.db.collection('yogurt').doc('stock').set({...S.yog})))}
 
 /* ---------- events ---------- */
 let DG=null;
@@ -676,8 +676,8 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   if(D.spin!=null){spin();return}
   if(D.addd){S.addD=D.addd;render();return}
   if(D.addmenu){const v=document.getElementById('add-d')?.value;addToMenu(D.addmenu,v);S.addD=null;return}
-  if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.shown||0)+ +n);return}
-  if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.shown||0)+v,v)}return}
+  if(D.yd){const[k,n]=D.yd.split('|');const p=yState().find(x=>x.k===k);yogSet(k,(p.left||0)+ +n);return}
+  if(D.ybuy){const v=parseFloat((document.getElementById('yin-'+D.ybuy).value||'').replace(',','.'));if(v>0){const p=yState().find(x=>x.k===D.ybuy);yogSet(D.ybuy,(p.left||0)+v,v)}return}
   if(D.yset){const v=parseFloat((document.getElementById('yin-'+D.yset).value||'').replace(',','.'));if(v>=0)yogSet(D.yset,v);return}
 });
 document.addEventListener('change',e=>{if(e.target.id==='mm-s'||e.target.id==='mm-e'){const st=document.getElementById('mm-s'),en=document.getElementById('mm-e');if(e.target.id==='mm-s'&&en.value<st.value)en.value=st.value;en.min=st.disabled?en.min:st.value;mmInfo();return}if(e.target.id==='add-d'&&e.target.value){S.addD=e.target.value<ymd(today())?ymd(today()):e.target.value;render();return}if(!S.clr)return;if(e.target.id==='clr-s'&&e.target.value){S.clr.s=e.target.value<ymd(today())?ymd(today()):e.target.value;if(S.clr.e&&S.clr.e<S.clr.s)S.clr.e='';drawClear()}if(e.target.id==='clr-e'){S.clr.e=e.target.value&&e.target.value<S.clr.s?S.clr.s:e.target.value;drawClear()}});
