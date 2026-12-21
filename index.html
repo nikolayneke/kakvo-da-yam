@@ -386,7 +386,7 @@ function weekHas(type,group,d,skipId){const m=monday(d),s=add(m,6);return S.plan
 function monthCount(id,ref){const y=ref.getFullYear(),mo=ref.getMonth();return S.plan.filter(e=>e.recipeId===id&&parse(e.date).getMonth()===mo&&parse(e.date).getFullYear()===y).length}
 
 /* ---------- reminders ---------- */
-function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const left=Math.max(0,v.n);const daysTo1=Math.max(0,Math.floor(left/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(left/rate)-1))}})}
+function yState(){const t=today();return PEOPLE.map(([k,name,rate])=>{const v=S.yog[k];if(!v||v.n==null)return{k,name,rate,none:true};const n0=Math.max(0,v.n),gone=Math.max(0,Math.round((t-parse(v.at))/864e5));const left=k==='kid'?n0:Math.max(0,n0-gone*rate);const daysTo1=Math.max(0,Math.floor(n0/rate+1e-9));return{k,name,rate,left,shown:Math.round(left*2)/2,buy:add(parse(v.at),daysTo1),low:add(parse(v.at),daysTo1)<=t,lastsTo:add(parse(v.at),Math.max(0,Math.floor(n0/rate)-1))}})}
 function renderAlert(){const low=yState().filter(p=>!p.none&&p.low);document.getElementById('yalert').innerHTML=low.length&&S.view==='menu'?`<div class="alert"><span><b>Време е за кисело мляко.</b> Свърши за: ${low.map(p=>esc(p.name)).join(', ')}.</span><button class="btn" data-go="mlyako">Към млякото</button></div>`:''}
 
 /* ---------- views ---------- */
